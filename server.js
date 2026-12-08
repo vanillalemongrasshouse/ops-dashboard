@@ -1,0 +1,136 @@
+// Ops Dashboard: รวม NAS, WordPress, เว็บแอป และ VPS ไว้ในหน้าเดียว
+// รัน: node server.js   (ต้องใช้ Node.js 18 ขึ้นไป ไม่ต้อง npm install)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { createCollector } = require('./lib/collector');
+const { createStore } = require('./lib/store');
+const wordpress = require('./lib/wordpress');
+
+const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
+if (!fs.existsSync(CONFIG_PATH)) {
+  console.error(`ไม่พบไฟล์ ${CONFIG_PATH} ให้คัดลอก config.example.json เป็น config.json แล้วแก้ค่า`);
+  process.exit(1);
+}
+const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
+const collector = createCollector(config, store);
+const PUBLIC = path.join(__dirname, 'public');
+const PHOTOS = path.join(path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json')), 'photos');
+
+// บันทึกรูปที่แนบมากับความคืบหน้าออร์เดอร์ (รับเฉพาะ jpg/png/webp ไม่เกิน 4 MB)
+function savePhoto(dataUrl) {
+  if (typeof dataUrl !== 'string') return null;
+  const m = dataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 4 * 1024 * 1024) return null;
+  fs.mkdirSync(PHOTOS, { recursive: true });
+  const name = `${crypto.randomBytes(8).toString('hex')}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+  fs.writeFileSync(path.join(PHOTOS, name), buf);
+  return name;
+}
+
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+function authorized(req) {
+  const { username, password } = config.auth || {};
+  if (!username || !password) return false; // บังคับตั้งรหัสผ่านเสมอ
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return false;
+  const [u, ...rest] = Buffer.from(h.slice(6), 'base64').toString().split(':');
+  return safeEqual(u, username) && safeEqual(rest.join(':'), password);
+}
+
+function send(res, code, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function readBody(req, limit = 1e5) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (c) => { data += c; if (data.length > limit) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch (_) { resolve({}); } });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  // รับอีเมลจาก Google Apps Script: ใช้คีย์ของตัวเอง ไม่ใช้รหัสผ่านแดชบอร์ด
+  if (req.url === '/api/inbox' && req.method === 'POST') {
+    const key = config.inbox && config.inbox.key;
+    if (!key || key.length < 24 || !safeEqual(req.headers['x-inbox-key'] || '', key)) return send(res, 401, { ok: false });
+    const body = await readBody(req, 2e6);
+    const list = Array.isArray(body.messages) ? body.messages.slice(0, 100) : [];
+    return send(res, 200, { ok: true, added: collector.addMails(list) });
+  }
+  if (!authorized(req)) {
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ops Dashboard", charset="UTF-8"' });
+    return res.end('ต้องเข้าสู่ระบบ');
+  }
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, collector.get());
+    if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
+    if (url.pathname === '/api/telegram/test' && req.method === 'POST') { await collector.sendTest(); return send(res, 200, { ok: true }); }
+    // ทุกคำสั่งที่เปลี่ยนข้อมูลต้องมี header นี้ (ฟอร์มจากเว็บอื่นส่งมาไม่ได้)
+    if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
+    if (url.pathname === '/api/manual' && req.method === 'POST') return send(res, 200, collector.addManual(await readBody(req)));
+    if (url.pathname.startsWith('/api/orders') && req.method === 'POST') {
+      const body = await readBody(req, 6e6);
+      const id = typeof body.id === 'string' ? body.id.replace(/[^a-f0-9]/g, '') : '';
+      try {
+        if (url.pathname === '/api/orders/create') return send(res, 200, collector.createOrder(body));
+        if (url.pathname === '/api/orders/edit') return send(res, 200, collector.editOrder(id, body));
+        if (url.pathname === '/api/orders/progress') return send(res, 200, collector.progressOrder(id, body, savePhoto(body.photo)));
+        if (url.pathname === '/api/orders/close') return send(res, 200, collector.closeOrder(id, body.received !== false));
+        if (url.pathname === '/api/orders/delete') return send(res, 200, collector.removeOrder(id));
+      } catch (e) {
+        return send(res, 400, { ok: false, message: e.message });
+      }
+      return send(res, 404, { ok: false });
+    }
+    if (url.pathname.startsWith('/photos/') && req.method === 'GET') {
+      const name = url.pathname.slice(8);
+      const file = path.join(PHOTOS, name);
+      if (!/^[a-f0-9]{16}\.(jpg|png|webp)$/.test(name) || !fs.existsSync(file)) return send(res, 404, 'ไม่พบรูป', 'text/plain; charset=utf-8');
+      res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[name.split('.')[1]], 'Cache-Control': 'private, max-age=86400' });
+      return res.end(fs.readFileSync(file));
+    }
+    if (url.pathname === '/api/task' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (typeof body.id !== 'string' || body.id.length > 300) return send(res, 400, { ok: false });
+      return send(res, 200, collector.setTask(body.id, body));
+    }
+    if (url.pathname === '/api/wp/update' && req.method === 'POST') {
+      const { site, kind, slug } = await readBody(req);
+      const s = (config.wordpress || []).find((w) => w.id === site);
+      if (!s || !['core', 'plugin', 'theme'].includes(kind)) return send(res, 400, { ok: false, message: 'ข้อมูลไม่ถูกต้อง' });
+      const result = await wordpress.update(s, kind, slug);
+      collector.refresh().catch(() => {});
+      return send(res, 200, result);
+    }
+    if (req.method !== 'GET') return send(res, 405, { ok: false });
+    const file = path.normalize(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : url.pathname));
+    if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'ไม่พบหน้า', 'text/plain; charset=utf-8');
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+    return send(res, 200, fs.readFileSync(file), types[path.extname(file)] || 'application/octet-stream');
+  } catch (e) {
+    console.error(e);
+    return send(res, 500, { ok: false, message: e.message });
+  }
+});
+
+const PORT = Number(process.env.PORT || config.port || 8090);
+const HOST = config.host || '127.0.0.1';
+server.listen(PORT, HOST, () => console.log(`Ops Dashboard พร้อมใช้งานที่ http://${HOST}:${PORT}`));
+
+const everyMs = Math.max(1, Number(config.intervalMinutes || 5)) * 60000;
+collector.refresh().catch((e) => console.error('refresh:', e.message));
+setInterval(() => collector.refresh().catch((e) => console.error('refresh:', e.message)), everyMs);
+setInterval(() => collector.tickDaily(), 60000);

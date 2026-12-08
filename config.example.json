@@ -1,0 +1,37 @@
+{
+  "port": 8090,
+  "host": "127.0.0.1",
+  "publicUrl": "https://ops.yourdomain.com",
+  "intervalMinutes": 5,
+  "timezone": "Asia/Bangkok",
+  "heartbeatUrl": "https://hc-ping.com/ใส่-uuid-จาก-healthchecks.io",
+
+  "inbox": { "key": "สร้างด้วย openssl rand -hex 32 แล้วใส่ใน Apps Script ด้วย" },
+
+  "auth": { "username": "admin", "password": "เปลี่ยนเป็นรหัสผ่านยาวๆ" },
+
+  "telegram": {
+    "botToken": "123456789:AA...จาก BotFather",
+    "chatId": "123456789",
+    "dailyAt": "08:00",
+    "notifyResolved": true
+  },
+
+  "thresholds": { "diskPct": 85, "diskTemp": 50, "sslDays": 21, "slowMs": 3000, "backupDays": 2 },
+
+  "nas": [
+    { "id": "nas1", "name": "NAS 1", "url": "https://100.64.0.11:5001", "publicUrl": "https://100.64.0.11:5001", "insecureTLS": true, "username": "opsdash", "password": "..." },
+    { "id": "nas2", "name": "NAS 2", "url": "https://100.64.0.12:5001", "insecureTLS": true, "username": "opsdash", "password": "..." },
+    { "id": "nas3", "name": "NAS 3", "url": "https://100.64.0.13:5001", "insecureTLS": true, "username": "opsdash", "password": "..." }
+  ],
+
+  "wordpress": [
+    { "id": "wp1", "name": "เว็บไซต์ WordPress", "url": "https://www.yourdomain.com", "key": "คีย์เดียวกับที่ตั้งในปลั๊กอิน" }
+  ],
+
+  "apps": [
+    { "id": "trader", "name": "เว็บเทรดเดอร์", "url": "https://trader.yourdomain.com", "healthUrl": "https://trader.yourdomain.com/api/health" },
+    { "id": "pangkin", "name": "ปังคิณณ์", "url": "https://pangkin.yourdomain.com", "healthUrl": "https://pangkin.yourdomain.com/api/health" },
+    { "id": "osm", "name": "ทะเบียนลูกบ้าน อสม.", "url": "https://osm.yourdomain.com", "healthUrl": "https://osm.yourdomain.com/api/health" }
+  ]
+}

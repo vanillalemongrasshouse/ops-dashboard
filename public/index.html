@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>แดชบอร์ดงานเซิร์ฟเวอร์</title>
+<meta name="claude:search" content="แดชบอร์ดรวมงานดูแลเซิร์ฟเวอร์ในหน้าเดียว แสดงงานที่ต้องทำพร้อมวันกำหนด ปฏิทิน และไทม์ไลน์ รวมสถานะ NAS เว็บไซต์ WordPress เว็บแอป VPS และงานที่ดึงมาจากอีเมล โทนสีพาสเทล การ์ดมุมมน แถบเมนูดำด้านซ้าย บนมือถือเป็นแถบเมนูด้านล่าง คล้ายแดชบอร์ดผู้ดูแลระบบหรือ task manager">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, calm and friendly: one person's daily duty board for servers
+   IDEA a pastel planner page: today's tasks, a month calendar and a day timeline, like the reference
+   PICTURE the task list with due chips, beside a calendar whose dots show what is due when
+   COLOUR cream ground, black rail, yellow/pink/olive/periwinkle cards, ink text; night keeps the pastels on deep brown
+   TYPE Anuphan (Thai + Latin) throughout, compact sizes
+   LAYOUT desktop: rail | main | calendar column; tablet: icon rail, calendar below; phone: one column + bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#f7f2e4,#16140f);--panel:light-dark(#fffdf6,#211e17);--ink:light-dark(#171614,#f3eee2);--mute:light-dark(#6f6a5d,#a9a291);--line:light-dark(#e7e0cd,#36312a);--rail:#121212;--y:#f5dc6c;--p:#f3b9d8;--g:#aab56c;--b:#bac8f3;--crit:light-dark(#c2264b,#ff7b98);--warn:light-dark(#a8640a,#f2b257);--ok:light-dark(#4f7a1f,#a8d46c);--on:#171614}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Anuphan",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:20px;min-height:100%;padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.rail{background:var(--rail);color:#f3eee2;border-radius:22px;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:16px;height:calc(100vh - 32px)}
+.logo{font-size:22px;font-weight:700;padding:0 10px 18px;display:flex;align-items:center;gap:8px}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--p)}
+.rail small{color:#8f8a7e;font-size:12px;padding:12px 10px 4px}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;color:#d9d3c4;text-decoration:none;font-size:14px;min-height:40px;border:0;background:none;cursor:pointer;width:100%;text-align:left}
+.nav:hover{background:#262626}
+.nav[aria-current=page]{background:#2a2a2a;color:#fff}
+.nav[aria-current=page] svg{color:var(--p)}
+.nav b{margin-left:auto;font-size:12px;background:var(--p);color:var(--on);border-radius:99px;padding:0 7px;font-weight:600}
+.rail .spacer{flex:1}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:0 14px;height:42px}
+.search input{border:0;background:none;outline:0;width:100%;font-size:16px}
+.round{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer;flex:none}
+.round:hover{background:var(--ink);color:var(--bg)}
+.round:focus-visible,.nav:focus-visible,.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-weight:600;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 16px;max-width:62ch}
+.demo{font-size:13px;color:var(--mute);margin:-8px 0 14px}
+</style>
+<div class="app">
+<nav class="rail" aria-label="เมนู">
+  <div class="logo"><span>ops</span><i></i></div>
+  <small>ทั่วไป</small>
+  <a class="nav" href="#overview" data-v="overview"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>ภาพรวม</span></a>
+  <a class="nav" href="#tasks" data-v="tasks"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>งาน</span><b id="navCount"></b></a>
+  <a class="nav" href="#orders" data-v="orders"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg><span>ออร์เดอร์</span><b id="orderCount"></b></a>
+  <a class="nav" href="#nas" data-v="nas"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6.5h.01M8 17.5h.01"/></svg><span>NAS</span></a>
+  <a class="nav" href="#web" data-v="web"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>เว็บ/แอป</span></a>
+  <a class="nav" href="#mail" data-v="mail"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>อีเมล</span><b id="mailCount"></b></a>
+  <small>เครื่องมือ</small>
+  <button class="nav" id="refresh"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>ตรวจตอนนี้</span></button>
+  <button class="nav" id="tg"><svg class="i" viewBox="0 0 24 24"><path d="m21 3-9 18-2-8-8-2z"/></svg><span>ทดสอบ Telegram</span></button>
+  <div class="spacer"></div>
+  <small id="updated">กำลังโหลด…</small>
+</nav>
+
+<main>
+  <div class="top">
+    <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">ค้นหางาน</span><input id="q" type="search" placeholder="ค้นหางาน ระบบ หรืออีเมล" autocomplete="off"></label>
+    <button class="round" id="addBtn" aria-label="เพิ่มงานเอง"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <h1 id="hello">สวัสดี</h1>
+  <p class="lede" id="lede">กำลังตรวจสอบทุกระบบ…</p>
+  <p class="demo" id="demo" hidden>ข้อมูลตัวอย่าง: เมื่อติดตั้งบน VPS หน้านี้จะแสดงสถานะจริงและอีเมลจริง</p>
+
+<style>
+.cards{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:22px}
+.card{border-radius:20px;padding:16px 18px;color:var(--on);position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column}
+.card h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.card .shape{position:absolute;right:-14px;bottom:-16px;width:96px;height:96px;opacity:.55;pointer-events:none}
+.c-y{background:var(--y)}.c-p{background:var(--p)}.c-g{background:var(--g)}.c-b{background:var(--b)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;position:relative}
+.stats b{font-size:22px;font-weight:700;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;opacity:.75}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:64px;margin-top:auto;padding-top:10px;position:relative;z-index:1}
+.week div{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;font-size:11px}
+.week i{display:block;width:10px;border-radius:5px;background:var(--on);min-height:4px}
+.week .now i{background:#fff;outline:2px solid var(--on)}
+.sysdots{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;position:relative;z-index:1}
+.sysdots span{font-size:12px;background:rgba(255,255,255,.55);border-radius:99px;padding:2px 9px 2px 7px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sysdots span::before{content:"";width:7px;height:7px;border-radius:50%;background:#3d6b12}
+.sysdots .warn::before{background:#b06a00}.sysdots .critical::before{background:#c2264b}
+.mini{display:grid;gap:7px;margin-top:auto;position:relative;z-index:1}
+.mini div{display:grid;grid-template-columns:minmax(0,1fr) max-content;font-size:12px;gap:2px 8px}
+.mini u{grid-column:1/3;height:6px;border-radius:3px;background:rgba(0,0,0,.14);text-decoration:none;overflow:hidden}
+.mini u i{display:block;height:100%;background:var(--on);border-radius:3px}
+.mailtop{font-size:13px;margin-top:auto;position:relative;z-index:1;background:rgba(255,255,255,.5);border-radius:12px;padding:8px 10px}
+.mailtop b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<section id="v-overview">
+  <div class="cards">
+    <div class="card c-y"><h2>งานตามกำหนด</h2><div class="stats" id="dueStats"></div><div class="week" id="week" aria-label="จำนวนงานแต่ละวันใน 7 วันข้างหน้า"></div>
+      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 61 39 100 50 61 61 50 100 39 61 0 50 39 39Z" fill="#e3b92c"/></svg></div>
+    <div class="card c-p"><h2>สถานะระบบ</h2><div class="stats" id="sysStats"></div><div class="sysdots" id="sysdots"></div>
+      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C10 62 4 38 18 22c11-12 27-8 32 6 5-14 21-18 32-6 14 16 8 40-32 68Z" fill="#e48fbf"/></svg></div>
+    <div class="card c-g"><h2>พื้นที่ NAS</h2><div class="mini" id="nasMini"></div>
+      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 15h80L50 90Z" fill="#7f8a3f"/></svg></div>
+    <div class="card c-b"><h2>งานจากอีเมล</h2><div class="stats" id="mailStats"></div><div class="mailtop" id="mailTop"></div>
+      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="m50 4 9 22 23-8-8 23 22 9-22 9 8 23-23-8-9 22-9-22-23 8 8-23-22-9 22-9-8-23 23 8Z" fill="#8a9de0"/></svg></div>
+  </div>
+</section>
+
+<style>
+.listhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.listhead h2{font-size:19px;margin:0;font-weight:600;margin-right:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap;min-height:34px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tasks{display:grid;gap:8px}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;width:100%;border:0;background:none;text-align:left;border-radius:16px}
+.row:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--on)}
+.s-nas{background:var(--g)}.s-web{background:var(--p)}.s-app{background:var(--y)}.s-email{background:var(--b)}.s-manual{background:#e6dfcc}.s-order{background:#f7c59f}.s-vps{background:#e6dfcc}
+.tt{font-weight:600;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.tm{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--mute)}
+.lv.critical{background:var(--crit)}.lv.warn{background:var(--warn)}
+.due{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.due.late{background:var(--crit);color:#fff}.due.today{background:var(--ink);color:var(--bg)}.due.soon{background:var(--y);color:var(--on)}
+.more{padding:0 12px 12px 62px;display:grid;gap:10px}
+.more p{margin:0;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer;min-height:36px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{background:var(--crit);color:#fff;border-color:var(--crit)}
+.btn:hover{border-color:var(--ink)}
+.acts input[type=date]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:5px 8px;font-size:16px;min-height:36px}
+.auto{font-size:12px;color:var(--mute)}
+.note{font-size:13px}
+.empty{padding:26px;text-align:center;color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:16px}
+.hiddenNote{font-size:12.5px;color:var(--mute);margin-top:8px}
+</style>
+<section id="v-list">
+  <div class="listhead"><h2 id="listTitle">งานที่ต้องทำ</h2>
+    <div class="chips" id="chips" role="group" aria-label="กรองงาน"></div></div>
+  <div class="tasks" id="tasks"></div>
+  <div class="hiddenNote" id="hiddenNote"></div>
+</section>
+
+<style>
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.box h3{margin:0 0 2px;font-size:16px}
+.box .sub{font-size:12.5px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:13.5px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent);white-space:nowrap;display:inline-block;margin:2px 2px 0 0}
+.tag.bad{background:var(--crit);color:#fff}.tag.warn{background:var(--y);color:var(--on)}.tag.good{background:var(--g);color:var(--on)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:500;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child{white-space:normal;font-weight:600}
+td.r,th.r{text-align:right}
+</style>
+<style>
+.ostrip{display:grid;gap:8px;margin:-8px 0 22px}
+.ostrip h2{font-size:19px;margin:0 0 2px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.ostrip h2 a{font-size:13px;font-weight:500;color:var(--mute)}
+.omini{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-decoration:none;color:inherit}
+.omini .bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 9%,transparent);margin-top:5px;position:relative}
+.omini .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--ink)}
+.omini .bar s{position:absolute;top:-3px;width:2px;height:12px;background:var(--crit);text-decoration:none}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--g);color:var(--on)}
+.pill.behind{background:var(--y)}.pill.late{background:var(--crit);color:#fff}.pill.done{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.ocard{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ocard.isdone{opacity:.7}
+.ohead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ohead h3{margin:0;font-size:17px;line-height:1.3}
+.ohead .sub{font-size:12.5px;color:var(--mute)}
+.steps{display:grid;gap:3px;position:relative;padding-top:14px}
+.seg{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.seg i{display:block;height:100%;background:var(--ink)}
+.plan{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:var(--crit);white-space:nowrap;line-height:1}
+.plan::after{content:"";display:block;margin:2px auto 0;width:0;height:0;border:4px solid transparent;border-top-color:var(--crit)}
+.slabels{display:grid;gap:3px;font-size:11px;color:var(--mute);line-height:1.25;text-align:center}
+.slabels .cur{color:var(--ink);font-weight:700}
+.ofig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ofig div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.ofig b{display:block;font-size:14px;font-weight:600;white-space:nowrap}
+.ofig span{font-size:11.5px;color:var(--mute)}
+.ofig .bad b{color:var(--crit)}
+.olast{font-size:13px;margin:0;color:var(--mute);overflow-wrap:anywhere}
+.olast b{color:var(--ink);font-weight:600}
+.hist{font-size:13px}
+.hist summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px dashed var(--line)}
+.hrow time{font-weight:600;white-space:nowrap}
+.hrow img{grid-column:2;max-width:160px;border-radius:10px;display:block}
+@media (max-width:440px){.slabels span:not(.cur){visibility:hidden}.ofig b{font-size:13px}}
+</style>
+<section id="v-orders-mini"><div class="ostrip" id="ostrip"></div></section>
+<section id="v-orders" hidden>
+  <div class="listhead"><h2>ออร์เดอร์ซัพพลายเออร์</h2><button class="btn dark" id="newOrderBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เปิดออร์เดอร์</button></div>
+  <div class="ogrid" id="ogrid"></div>
+</section>
+<section id="v-nas" hidden><div class="listhead"><h2>NAS Synology</h2></div><div class="grid3" id="nasCards"></div></section>
+<section id="v-web" hidden>
+  <div class="listhead"><h2>เว็บไซต์และเว็บแอป</h2></div>
+  <div class="box scroll"><table><thead><tr><th>ระบบ</th><th>สถานะ</th><th class="r">ความเร็ว</th><th class="r">SSL เหลือ</th><th class="r">Error 24 ชม.</th><th>เวอร์ชัน</th></tr></thead><tbody id="sites"></tbody></table></div>
+  <div class="box scroll" style="margin-top:12px" id="wp"></div>
+</section>
+</main>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px;align-self:start}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead b{background:var(--p);color:var(--on);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.calhead button{width:36px;height:36px;border-radius:50%;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.calhead button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12.5px;gap:2px}
+.days .wd{color:var(--mute);font-size:11.5px;padding:4px 0}
+.days button{border:0;background:none;height:36px;border-radius:50%;cursor:pointer;position:relative;font-variant-numeric:tabular-nums}
+.days button.out{color:var(--mute);opacity:.5}
+.days button.today{font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.days button.sel{background:var(--p);color:var(--on);font-weight:700}
+.days button i{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--ink)}
+.days button i.late{background:var(--crit)}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px}
+.tl h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tl h3 span{font-size:12.5px;color:var(--mute);font-weight:400}
+.tli{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:13.5px}
+.tli:first-of-type{border-top:0}
+.tli .ico{width:30px;height:30px;border-radius:9px}
+.tli .ico svg{width:15px;height:15px}
+.tli b{font-weight:600;display:block;line-height:1.35}
+.tli small{color:var(--mute)}
+.vps .mini div{font-size:13px}
+.vps .mini u{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.vps .mini u i{background:var(--ink)}
+</style>
+<aside class="side">
+  <div class="cal"><div class="calhead"><button id="prevM" aria-label="เดือนก่อน"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b id="monthName"></b><button id="nextM" aria-label="เดือนถัดไป"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="days" id="days"></div></div>
+  <div class="tl"><h3 id="tlTitle">กำหนดวันนี้</h3><div id="timeline"></div></div>
+  <div class="tl vps"><h3>VPS Hostinger <span id="vpsHost"></span></h3><div class="mini" id="vpsMini"></div></div>
+</aside>
+</div>
+
+<style>
+dialog{border:0;border-radius:20px;padding:20px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 12px;font-size:19px}
+dialog label{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-bottom:10px}
+dialog input,dialog select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;color:var(--ink)}
+dialog .acts{justify-content:flex-end;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100vw - 32px)}
+@media (min-width:761px){.toast{bottom:24px}}
+@media (max-width:1180px){.app{grid-template-columns:72px minmax(0,1fr)}.rail .nav span,.rail small,.logo span,.nav b{display:none}.rail{align-items:center;padding:18px 10px}.nav{justify-content:center;width:48px;height:48px;padding:0;position:relative}.side{grid-column:2;position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);padding:12px max(14px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:16px}
+  .rail{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;justify-content:space-around;border-radius:20px 20px 0 0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:10}
+  .rail .logo,.rail small,.rail .spacer,#refresh,#tg{display:none}
+  .nav{flex-direction:column;gap:2px;width:auto;flex:1;height:auto;min-height:52px;padding:6px 2px;font-size:11px}
+  .rail .nav span{display:block}
+  .nav b{display:block;position:absolute;top:2px;right:calc(50% - 22px);font-size:10px;padding:0 5px}
+  .side{grid-column:1}
+  .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .card{min-height:128px;padding:14px}
+  .card .shape{display:none}
+  .more{padding-left:12px}
+}
+@media (max-width:440px){.cards{gap:8px}.card{min-height:0;padding:12px;border-radius:16px}.card h2{font-size:15px;margin-bottom:4px}.stats{gap:12px}.stats b{font-size:19px}.ph-x,.sysdots .ok{display:none}.mailtop{font-size:12px;padding:6px 8px}.mailtop span{display:none}.sysdots span{font-size:11px}.week{height:52px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
+</style>
+<dialog id="orderDlg"><form id="orderForm">
+  <h2 id="orderDlgTitle">เปิดออร์เดอร์ใหม่</h2>
+  <label>ซัพพลายเออร์<input id="oSupplier" required maxlength="80" placeholder="เช่น โรงงานสมใจการ์เมนต์"></label>
+  <label>ชื่อผู้ติดต่อใน LINE (ไม่บังคับ)<input id="oContact" maxlength="80" placeholder="เช่น พี่หน่อย"></label>
+  <label>รายการ<input id="oItem" required maxlength="120" placeholder="เช่น เสื้อยืดคอกลม สกรีนหน้า-หลัง"></label>
+  <div style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:8px"><label>จำนวน<input id="oQty" type="number" min="0" inputmode="numeric"></label><label>หน่วย<input id="oUnit" maxlength="12" value="ตัว"></label><label>เลขที่ออร์เดอร์<input id="oNo" maxlength="40" placeholder="PO-6912"></label></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>วันสั่ง<input id="oStart" type="date" required></label><label>กำหนดเสร็จ<input id="oDue" type="date" required></label></div>
+  <label>ขั้นตอนการผลิต (คั่นด้วยจุลภาค)<input id="oStages" maxlength="400"></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>เตือนให้ถามทุกวัน<select id="oDay"><option value="1">จันทร์</option><option value="2">อังคาร</option><option value="3">พุธ</option><option value="4">พฤหัสบดี</option><option value="5">ศุกร์</option><option value="6">เสาร์</option><option value="0">อาทิตย์</option></select></label><label>เวลา<input id="oTime" type="time" value="10:00"></label></div>
+  <p class="note" id="orderErr" role="alert" style="color:var(--crit);margin:0"></p>
+  <div class="acts"><button class="btn" type="button" data-close="orderDlg">ยกเลิก</button><button class="btn dark" type="submit">บันทึก</button></div>
+</form></dialog>
+<dialog id="progDlg"><form id="progForm">
+  <h2>อัปเดตความคืบหน้า</h2>
+  <p class="note" id="progWhat" style="margin:-6px 0 12px;color:var(--mute)"></p>
+  <label>ถึงขั้นตอน<select id="pStage"></select></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>เสร็จในขั้นนี้แล้ว<input id="pQty" type="number" min="0" inputmode="numeric"></label><label>ข้อมูล ณ วันที่<input id="pDate" type="date"></label></div>
+  <label>หมายเหตุจากซัพ<input id="pNote" maxlength="500" placeholder="เช่น ผ้าล็อตสองเข้าวันพฤหัส"></label>
+  <label>รูปจาก LINE (ไม่บังคับ)<input id="pPhoto" type="file" accept="image/*"></label>
+  <div class="acts"><button class="btn" type="button" data-close="progDlg">ยกเลิก</button><button class="btn dark" type="submit">บันทึก</button></div>
+</form></dialog>
+<dialog id="askDlg"><div>
+  <h2>ข้อความถามความคืบหน้า</h2>
+  <label>ลงท้ายด้วย<select id="askEnd"><option value="ครับ">ครับ</option><option value="ค่ะ">ค่ะ</option></select></label>
+  <label>ข้อความ (แก้ได้)<textarea id="askText" rows="7" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;color:var(--ink);resize:vertical"></textarea></label>
+  <div class="acts"><button class="btn" type="button" data-close="askDlg">ปิด</button><button class="btn" type="button" id="askCopy">คัดลอก</button><a class="btn dark" id="askLine" href="#" target="_blank" rel="noopener">ส่งทาง LINE</a></div>
+  <p class="note" style="color:var(--mute);margin:8px 0 0">"ส่งทาง LINE" จะเปิดแอป LINE ให้เลือกแชทซัพพลายเออร์</p>
+</div></dialog>
+<dialog id="addDlg"><form id="addForm" method="dialog">
+  <h2>เพิ่มงานเอง</h2>
+  <label>งาน<input id="addTitle" required maxlength="200" placeholder="เช่น ต่ออายุโดเมน trader"></label>
+  <label>กำหนดวันที่<input id="addDue" type="date"></label>
+  <label>ความสำคัญ<select id="addLevel"><option value="critical">ด่วน</option><option value="warn" selected>ปกติ</option><option value="info">ไม่รีบ</option></select></label>
+  <div class="acts"><button class="btn" value="cancel" formnovalidate>ยกเลิก</button><button class="btn dark" value="ok">เพิ่มงาน</button></div>
+</form></dialog>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const TODAY = ymd(new Date());
+const thShort = (s) => parse(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+const thLong = (s) => parse(s).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
+const gb = (b) => b >= 1e12 ? (b / 1e12).toFixed(1) + ' TB' : Math.round(b / 1e9) + ' GB';
+const ICON = {
+  order: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+  nas: '<rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6.5h.01M8 17.5h.01"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  app: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01"/>',
+  email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  manual: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+  vps: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+};
+const svg = (k) => `<svg class="i" viewBox="0 0 24 24">${ICON[k] || ICON.app}</svg>`;
+
+let data = null, demo = false, view = 'overview', filter = 'all', open = null, selDate = TODAY, calMonth = TODAY.slice(0, 7);
+
+// ---------- ข้อมูลตัวอย่าง (วันที่นับจากวันนี้เสมอ) ----------
+const STAGES = ['สั่งผ้า/วัตถุดิบ', 'ตัด', 'สกรีน/ปัก', 'เย็บ', 'QC', 'แพ็ก', 'ส่งของ'];
+function demoData() {
+  const T = 1e12, d = (n) => addD(TODAY, n);
+  const t = (id, level, source, sys, title, detail, due, action, extra = {}) => ({ id, level, source, system: sys, title, detail, due, dueAuto: true, action, ...extra });
+  const L = (label) => ({ type: 'link', url: '#', label });
+  const W = (kind, slug) => ({ type: 'wp-update', site: 'wp1', kind, slug, label: 'อัปเดต' });
+  return {
+    updatedAt: new Date().toISOString(), hidden: 2,
+    nas: [
+      { id: 'nas1', name: 'NAS 1', online: true, model: 'DS923+', firmware: 'DSM 7.2.2-72806 Update 4', temperature: 41, cpu: 7, ram: 38, uptimeSec: 3456000, update: { available: true, version: 'DSM 7.3-81180' }, volumes: [{ name: 'Volume 1', total: 21.8 * T, used: 19.1 * T, pct: 88 }], disks: [{ name: 'Drive 1', temp: 38, smart: 'normal' }, { name: 'Drive 2', temp: 39, smart: 'normal' }, { name: 'Drive 3', temp: 40, smart: 'normal' }, { name: 'Drive 4', temp: 39, smart: 'normal' }], cloudSync: [{ name: 'Drive → /งานลูกค้า', status: 'syncing', pending: 23 }], backups: [{ name: 'รายวัน → NAS 2', result: 'done' }], links: { update: '#', cloudSync: '#', backup: '#' } },
+      { id: 'nas2', name: 'NAS 2', online: true, model: 'DS923+', firmware: 'DSM 7.3-81180', temperature: 44, cpu: 12, ram: 51, uptimeSec: 1209600, update: { available: false }, volumes: [{ name: 'Volume 1', total: 10.9 * T, used: 6.2 * T, pct: 57 }], disks: [{ name: 'Drive 1', temp: 41, smart: 'normal' }, { name: 'Drive 2', temp: 42, smart: 'normal' }], cloudSync: [{ name: 'Drive → /เอกสาร', status: 'uptodate', pending: 0 }], backups: [{ name: 'รายสัปดาห์ → C2', result: 'done' }], links: { update: '#', cloudSync: '#', backup: '#' } },
+      { id: 'nas3', name: 'NAS 3', online: true, model: 'DS923+', firmware: 'DSM 7.3-81180', temperature: 47, cpu: 4, ram: 29, uptimeSec: 864000, update: { available: false }, volumes: [{ name: 'Volume 1', total: 16.4 * T, used: 7.9 * T, pct: 48 }], disks: [{ name: 'Drive 1', temp: 44, smart: 'normal' }, { name: 'Drive 2', temp: 45, smart: 'normal' }, { name: 'Drive 3', temp: 46, smart: 'warning' }], cloudSync: [{ name: 'Drive → /backup-photos', status: 'error' }], backups: [], links: { update: '#', cloudSync: '#', backup: '#' } },
+    ],
+    wordpress: [{ id: 'wp1', name: 'เว็บไซต์ WordPress', up: true, ms: 640, sslDays: 74, core: { current: '6.8.3', update: '6.9' }, plugins: [{ name: 'Elementor', version: '3.31.2', new_version: '3.32.0' }, { name: 'WooCommerce', version: '10.1.0', new_version: '10.2.1' }, { name: 'Wordfence Security', version: '8.0.5' }, { name: 'Yoast SEO', version: '25.8', new_version: '26.0' }], themes: [{ name: 'Hello Elementor', version: '3.4.4' }] }],
+    apps: [
+      { id: 'trader', name: 'เว็บเทรดเดอร์', up: true, ms: 310, sslDays: 12, health: { status: 'ok', errors24h: 0, version: '2.4.1' } },
+      { id: 'pangkin', name: 'ปังคิณณ์', up: true, ms: 480, sslDays: 66, health: { status: 'ok', errors24h: 7, version: '1.8.0' } },
+      { id: 'osm', name: 'ทะเบียนลูกบ้าน อสม.', up: true, ms: 520, sslDays: 66, health: { status: 'ok', errors24h: 0, version: '1.2.3' } },
+    ],
+    vps: { hostname: 'srv-hostinger', cpus: 4, cpuPct: 23, ram: { total: 16e9, used: 9.4e9, pct: 59 }, disk: { total: 200e9, used: 131e9, pct: 66 } },
+    tasks: [
+      t('a', 'critical', 'system', 'NAS 3', 'Cloud Sync ผิดพลาด', 'Drive → /backup-photos · สิทธิ์ Google หมดอายุ ต้องเชื่อมบัญชีใหม่', d(-1), L('เปิด Cloud Sync')),
+      t('b', 'critical', 'system', 'NAS 3', 'Drive 3 สุขภาพผิดปกติ', 'S.M.A.R.T. warning · เตรียมดิสก์สำรอง', d(0), L('เปิด DSM')),
+      t('c', 'warn', 'email', 'Hostinger', 'ใบแจ้งหนี้ VPS ครบกำหนดชำระ', 'Invoice #HST-20931 · ฿1,290 · กรุณาชำระภายในวันที่กำหนด', d(2), L('เปิดอีเมล'), { dueAuto: false, fromText: true }),
+      t('d', 'warn', 'system', 'ปังคิณณ์', 'มี error 7 ครั้งใน 24 ชม.', 'Timeout เชื่อมต่อฐานข้อมูล 02:14 น.', d(1), null),
+      t('e', 'warn', 'system', 'เว็บเทรดเดอร์', 'SSL หมดอายุใน 12 วัน', 'ต่ออายุใน hPanel ของ Hostinger', d(5), null),
+      t('f', 'warn', 'system', 'NAS 1', 'มี DSM ใหม่ DSM 7.3-81180', 'ตอนนี้ DSM 7.2.2 · ตั้งไว้วันเสาร์เพราะต้องรีสตาร์ต', d((6 - new Date().getDay() + 7) % 7 || 7), L('ไปหน้าอัปเดต')),
+      t('g', 'warn', 'system', 'NAS 1', 'Volume 1 ใช้ไป 88%', 'ลบไฟล์เก่าหรือขยายพื้นที่', d(2), L('เปิด DSM')),
+      t('h', 'warn', 'system', 'เว็บไซต์ WordPress', 'WordPress 6.9 พร้อมอัปเดต', 'ตอนนี้ 6.8.3 · สำรองเว็บก่อน', d(2), W('core', 'core')),
+      t('i', 'info', 'email', 'คุณมานพ (ลูกค้า)', 'ขอแก้ราคาหน้าโปรโมชันเดือนมกราคม', 'รบกวนแก้ภายใน 3 วันนะครับ แนบไฟล์ราคามาให้แล้ว', d(3), L('เปิดอีเมล'), { dueAuto: false, fromText: true }),
+      t('j', 'info', 'manual', 'งานของฉัน', 'ต่ออายุโดเมน pangkin', '', d(9), null, { dueAuto: false }),
+      t('k', 'info', 'system', 'เว็บไซต์ WordPress', 'ปลั๊กอิน Elementor → 3.32.0', 'ตอนนี้ 3.31.2', d(7), W('plugin', 'elementor/elementor.php')),
+      t('l', 'info', 'system', 'เว็บไซต์ WordPress', 'ปลั๊กอิน WooCommerce → 10.2.1', 'ตอนนี้ 10.1.0', d(7), W('plugin', 'woocommerce/woocommerce.php')),
+      t('m', 'info', 'system', 'NAS 1', 'ไฟล์จาก Drive รอเข้า NAS 23 ไฟล์', 'Drive → /งานลูกค้า', d(7), L('ดูความคืบหน้า')),
+    ],
+    orders: [
+      { id: 'o1', supplier: 'โรงงานสมใจการ์เมนต์', contact: 'พี่หน่อย', item: 'เสื้อยืดคอกลม สกรีนหน้า-หลัง', qty: 820, unit: 'ตัว', orderNo: 'PO-6912', start: d(-7), due: d(14), stages: STAGES, checkDay: 1, checkTime: '10:00', received: false, mails: [],
+        updates: [{ date: d(-5), stage: 0, doneQty: 0, note: 'สั่งผ้าแล้ว ผ้าเข้าวันพฤหัส' }, { date: d(-3), stage: 1, doneQty: 300, note: 'เริ่มตัดผ้า' }] },
+      { id: 'o2', supplier: 'ร้านถุงผ้าบางบัวทอง', contact: '', item: 'ถุงผ้าแคนวาส พิมพ์โลโก้', qty: 300, unit: 'ใบ', orderNo: 'PO-6907', start: d(-12), due: d(6), stages: ['สั่งผ้า', 'ตัด', 'พิมพ์', 'เย็บ', 'แพ็ก', 'ส่งของ'], checkDay: 1, checkTime: '10:00', received: false, mails: [],
+        updates: [{ date: d(-6), stage: 2, doneQty: 300, note: 'พิมพ์ครบแล้ว' }, { date: d(-1), stage: 3, doneQty: 220, note: 'เย็บได้ 220 ใบ' }] },
+    ],
+  };
+}
+
+// ---------- จัดหมวดของงาน ----------
+function srcKey(t) {
+  if (t.source === 'email' || t.source === 'manual' || t.source === 'order') return t.source;
+  if (/^NAS/.test(t.system)) return 'nas';
+  if (t.system === 'VPS') return 'vps';
+  return data.wordpress.some((w) => w.name === t.system) ? 'web' : 'app';
+}
+function dueChip(t) {
+  const n = diff(TODAY, t.due);
+  const [cls, txt] = n < 0 ? ['late', `เกิน ${-n} วัน`] : n === 0 ? ['today', 'วันนี้'] : n === 1 ? ['soon', 'พรุ่งนี้'] : ['', thShort(t.due)];
+  return `<span class="due ${cls}">${txt}</span>`;
+}
+
+const FILTERS = [['all', 'ทั้งหมด'], ['late', 'เกินกำหนด'], ['today', 'วันนี้'], ['week', '7 วัน'], ['email', 'จากอีเมล'], ['order', 'ออร์เดอร์'], ['manual', 'งานของฉัน']];
+function filtered() {
+  const q = $('q').value.trim().toLowerCase();
+  return data.tasks.filter((t) => {
+    if (view === 'mail' && t.source !== 'email') return false;
+    if (view === 'nas' || view === 'web' || view === 'orders') return false;
+    const n = diff(TODAY, t.due);
+    if (filter === 'late' && n >= 0) return false;
+    if (filter === 'today' && n > 0) return false;
+    if (filter === 'week' && n > 7) return false;
+    if ((filter === 'email' || filter === 'manual' || filter === 'order') && t.source !== filter) return false;
+    if (view === 'overview' && filter === 'all' && n > 7) return false;
+    return !q || `${t.title} ${t.system} ${t.detail}`.toLowerCase().includes(q);
+  });
+}
+
+// ---------- วาดหน้า ----------
+function render() {
+  const t = data.tasks;
+  const late = t.filter((x) => x.due < TODAY).length;
+  const today = t.filter((x) => x.due === TODAY).length;
+  const week = t.filter((x) => diff(TODAY, x.due) >= 0 && diff(TODAY, x.due) <= 7).length;
+  const mails = t.filter((x) => x.source === 'email');
+  const h = new Date().getHours();
+  $('hello').textContent = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+  $('lede').textContent = t.length ? `วันนี้ต้องทำ ${today + late} งาน${late ? ` (เกินกำหนด ${late})` : ''} · ภายใน 7 วันอีก ${week} งาน · งานจากอีเมล ${mails.length} ฉบับ` : 'ไม่มีงานค้าง ทุกระบบทำงานปกติ';
+  $('updated').textContent = data.updatedAt ? 'ตรวจล่าสุด ' + new Date(data.updatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'ยังไม่ได้ตรวจ';
+  $('navCount').textContent = today + late || '';
+  $('mailCount').textContent = mails.length || '';
+
+  $('dueStats').innerHTML = [[late, 'เกินกำหนด'], [today, 'วันนี้'], [week, 'ใน 7 วัน']].map(([n, w]) => `<div><b>${n}</b><span>${w}</span></div>`).join('');
+  const per = [...Array(7)].map((_, i) => t.filter((x) => (i === 0 ? x.due <= TODAY : x.due === addD(TODAY, i))).length);
+  const max = Math.max(1, ...per);
+  $('week').innerHTML = per.map((n, i) => `<div class="${i ? '' : 'now'}" title="${n} งาน"><span>${n || ''}</span><i style="height:${Math.max(4, Math.round((n / max) * 34))}px"></i><span>${parse(addD(TODAY, i)).toLocaleDateString('th-TH', { weekday: 'narrow' })}</span></div>`).join('');
+
+  const systems = [...data.nas.map((x) => x.name), ...data.wordpress.map((x) => x.name), ...data.apps.map((x) => x.name)];
+  const lvl = (s) => t.some((x) => x.system === s && x.level === 'critical') ? 'critical' : t.some((x) => x.system === s && x.level === 'warn') ? 'warn' : 'ok';
+  const okN = systems.filter((s) => lvl(s) === 'ok').length;
+  $('sysStats').innerHTML = `<div><b>${okN}/${systems.length}</b><span>ปกติ</span></div><div><b>${t.filter((x) => x.level === 'critical').length}</b><span>ด่วน</span></div>`;
+  $('sysdots').innerHTML = systems.map((s) => `<span class="${lvl(s)}">${esc(s.replace('เว็บไซต์ ', ''))}</span>`).join('');
+  $('nasMini').innerHTML = data.nas.flatMap((n) => (n.volumes || []).map((v) => `<div><span>${esc(n.name)}</span><span>${v.pct}%<span class="ph-x"> · ${gb(v.total - v.used)} ว่าง</span></span><u><i style="width:${v.pct}%"></i></u></div>`)).join('');
+  $('mailStats').innerHTML = `<div><b>${mails.length}</b><span>รอทำ</span></div><div><b>${mails.filter((m) => m.level !== 'info').length}</b><span>สำคัญ</span></div>`;
+  const lm = mails[0];
+  $('mailTop').innerHTML = lm ? `<b>${esc(lm.title)}</b><span>${esc(lm.system)} · กำหนด ${thShort(lm.due)}</span>` : 'ยังไม่มีอีเมลงาน';
+  const v = data.vps;
+  $('vpsHost').textContent = v ? v.hostname : '';
+  $('vpsMini').innerHTML = v ? [['CPU', v.cpuPct, `${v.cpus} คอร์`], ['แรม', v.ram.pct, gb(v.ram.used) + ' / ' + gb(v.ram.total)], ['ดิสก์', v.disk ? v.disk.pct : 0, v.disk ? gb(v.disk.used) + ' / ' + gb(v.disk.total) : '']].map(([k, p, s]) => `<div><span>${k} ${p}%</span><span>${s}</span><u><i style="width:${p}%"></i></u></div>`).join('') : '';
+
+  renderList(); renderCal(); renderNas(); renderWeb(); renderOrders();
+}
+
+function renderList() {
+  const showList = view !== 'nas' && view !== 'web' && view !== 'orders';
+  $('v-orders').hidden = view !== 'orders';
+  $('v-orders-mini').hidden = view !== 'overview';
+  $('v-overview').hidden = view !== 'overview';
+  $('v-list').hidden = !showList;
+  $('v-nas').hidden = view !== 'nas';
+  $('v-web').hidden = view !== 'web';
+  document.querySelectorAll('.nav[data-v]').forEach((a) => { if (a.dataset.v === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (!showList) return;
+  $('listTitle').textContent = view === 'mail' ? 'งานจากอีเมล' : view === 'tasks' ? 'งานทั้งหมด' : 'งานที่ต้องทำ';
+  const fs = view === 'mail' ? FILTERS.filter(([k]) => !['email', 'manual', 'order'].includes(k)) : FILTERS;
+  $('chips').innerHTML = fs.map(([k, w]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${w}</button>`).join('');
+  const list = filtered();
+  $('tasks').innerHTML = list.length ? list.map(taskHtml).join('') : `<div class="empty">${$('q').value ? 'ไม่พบงานที่ค้นหา' : 'ไม่มีงานในหมวดนี้'}</div>`;
+  const more = view === 'overview' && filter === 'all' ? data.tasks.filter((x) => diff(TODAY, x.due) > 7).length : 0;
+  $('hiddenNote').textContent = [more ? `งานที่กำหนดเกิน 7 วันอีก ${more} งาน ดูได้ที่เมนู "งาน"` : '', data.hidden ? `ซ่อนงานที่เสร็จหรือเลื่อนไว้ ${data.hidden} งาน` : ''].filter(Boolean).join(' · ');
+}
+
+function taskHtml(t) {
+  const k = srcKey(t);
+  const isOpen = open === t.id;
+  const act = !t.action ? '' : t.action.type === 'link' ? `<a class="btn dark" href="${esc(t.action.url)}" target="_blank" rel="noopener">${esc(t.action.label)}</a>` : t.action.type === 'order' ? `<button class="btn dark" data-prog="${esc(t.action.id)}">${esc(t.action.label)}</button><button class="btn" data-ask="${esc(t.action.id)}">ข้อความถามซัพ</button>` : `<button class="btn dark" data-a="wp" data-id="${esc(t.id)}">${esc(t.action.label)}</button>`;
+  const why = t.dueAuto ? (t.source === 'email' ? 'ตั้งอัตโนมัติ (ไม่พบวันที่ในอีเมล)' : 'ตั้งอัตโนมัติตามความเร่งด่วน') : t.fromText || t.dueFromText ? 'อ่านจากข้อความในอีเมล' : 'ตั้งเอง';
+  return `<div class="task"><button class="row" data-open="${esc(t.id)}" aria-expanded="${isOpen}"><span class="ico s-${k}">${svg(k)}</span><span><span class="tt">${esc(t.title)}</span><span class="tm" style="display:block"><span class="lv ${t.level}"></span>${esc(t.system)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></span>${dueChip(t)}</button>
+  ${isOpen ? `<div class="more">${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.reopened ? '<p class="note">กดว่าเสร็จแล้ว แต่ระบบยังตรวจเจออยู่</p>' : ''}
+    <div class="acts">${act}<button class="btn" data-a="done" data-id="${esc(t.id)}">เสร็จแล้ว</button><button class="btn" data-a="snooze1" data-id="${esc(t.id)}">เลื่อน 1 วัน</button><button class="btn" data-a="snooze7" data-id="${esc(t.id)}">เลื่อน 7 วัน</button></div>
+    <div class="acts"><label class="auto" for="due-${esc(t.id)}">กำหนด</label><input type="date" id="due-${esc(t.id)}" data-due="${esc(t.id)}" value="${esc(t.due)}"><span class="auto">${why}</span></div>
+    <div class="note" id="msg-${esc(t.id)}" role="status"></div></div>` : ''}</div>`;
+}
+
+function renderCal() {
+  const [y, m] = calMonth.split('-').map(Number);
+  $('monthName').textContent = new Date(y, m - 1, 1).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+  const start = new Date(y, m - 1, 1 - new Date(y, m - 1, 1).getDay());
+  const byDay = {};
+  data.tasks.forEach((t) => { const k = t.due < TODAY ? TODAY : t.due; (byDay[k] = byDay[k] || []).push(t); });
+  let h = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d) => `<span class="wd">${d}</span>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = ymd(d), list = byDay[k] || [];
+    h += `<button data-day="${k}" class="${d.getMonth() !== m - 1 ? 'out' : ''} ${k === TODAY ? 'today' : ''} ${k === selDate ? 'sel' : ''}" aria-label="${thLong(k)} ${list.length} งาน">${d.getDate()}${list.length ? `<i class="${list.some((t) => t.due < TODAY) ? 'late' : ''}"></i>` : ''}</button>`;
+  }
+  $('days').innerHTML = h;
+  const sel = (byDay[selDate] || []).sort((a, b) => a.due.localeCompare(b.due));
+  $('tlTitle').innerHTML = `${selDate === TODAY ? 'กำหนดวันนี้' : 'กำหนด ' + esc(thShort(selDate))} <span>${sel.length} งาน</span>`;
+  $('timeline').innerHTML = sel.length ? sel.map((t) => { const k = srcKey(t); return `<div class="tli"><span class="ico s-${k}">${svg(k)}</span><div><b>${esc(t.title)}</b><small>${esc(t.system)}${t.due < TODAY ? ` · <span style="color:var(--crit)">เกินกำหนด ${-diff(TODAY, t.due)} วัน</span>` : ''}</small></div></div>`; }).join('') : '<p class="auto" style="margin:0">ไม่มีงานกำหนดวันนี้</p>';
+}
+
+// ---------- ออร์เดอร์ ----------
+// คำนวณฝั่งหน้าเว็บใช้เฉพาะโหมดตัวอย่าง (ระบบจริงคำนวณที่เซิร์ฟเวอร์)
+function calcOrder(o) {
+  const n = o.stages.length, total = Math.max(1, diff(o.start, o.due)), el = Math.min(total, Math.max(0, diff(o.start, TODAY)));
+  const last = o.updates[o.updates.length - 1] || null, stage = last ? last.stage : 0;
+  const progressPct = o.received ? 100 : Math.round(((stage + (last && o.qty ? Math.min(1, last.doneQty / o.qty) : 0)) / n) * 100);
+  const plannedPct = Math.round((el / total) * 100), plannedStage = Math.min(n - 1, Math.floor((el / total) * n));
+  const days = diff(o.start, last ? last.date : TODAY);
+  const forecast = progressPct > 0 && days > 0 && !o.received ? addD(o.start, Math.ceil(days / (progressPct / 100))) : null;
+  const back = (new Date().getDay() - o.checkDay + 7) % 7;
+  let check = addD(TODAY, -back);
+  if (back === 0 && `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}` < o.checkTime) check = addD(check, -7);
+  const needCheck = !o.received && check >= o.start && (!last || last.date < check);
+  return { plannedPct, plannedStage, progressPct, stage, forecast, behind: !!last && !o.received && progressPct + 50 / n < plannedPct, late: !!forecast && forecast > o.due, needCheck, checkDate: check, nextCheck: needCheck ? check : addD(check, 7), daysLeft: diff(TODAY, o.due), lastUpdate: last };
+}
+function oStatus(o) {
+  const c = o.calc;
+  if (o.received) return ['done', 'รับของแล้ว'];
+  if (c.daysLeft < 0) return ['late', `เลยกำหนด ${-c.daysLeft} วัน`];
+  if (c.late && diff(o.due, c.forecast) > 3) return ['late', 'เสี่ยงส่งช้า'];
+  if (c.behind || c.late) return ['behind', 'ช้ากว่าแผน'];
+  return ['', 'ตามแผน'];
+}
+function renderOrders() {
+  const list = data.orders || [];
+  const active = list.filter((o) => !o.received);
+  $('orderCount').textContent = active.filter((o) => o.calc.needCheck || oStatus(o)[0]).length || '';
+  $('ostrip').innerHTML = active.length ? `<h2>ออร์เดอร์ที่กำลังผลิต <a href="#orders">ดูทั้งหมด</a></h2>` + active.map((o) => { const [k, w] = oStatus(o); const c = o.calc;
+    return `<a class="omini" href="#orders"><span class="ico s-order">${svg('order')}</span><span><span class="tt">${esc(o.item)}${o.qty ? ` · ${o.qty.toLocaleString('th-TH')} ${esc(o.unit)}` : ''}</span><span class="tm" style="display:block">${esc(o.supplier)} · ตอนนี้ ${esc(o.stages[c.stage])} · ส่ง ${thShort(o.due)}</span><span class="bar"><i style="width:${c.progressPct}%"></i><s style="left:${c.plannedPct}%" title="ตามแผนควรถึงตรงนี้"></s></span></span><span class="pill ${k}">${w}</span></a>`; }).join('') : '';
+  $('ogrid').innerHTML = list.length ? list.map(orderCard).join('') : '<div class="empty">ยังไม่มีออร์เดอร์ กด "เปิดออร์เดอร์" เพื่อเริ่มติดตามงานจากซัพพลายเออร์</div>';
+}
+function orderCard(o) {
+  const c = o.calc, n = o.stages.length, [k, w] = oStatus(o), last = c.lastUpdate;
+  const qtyIn = last && o.qty ? Math.min(1, last.doneQty / o.qty) : 0;
+  const cols = `grid-template-columns:repeat(${n},minmax(0,1fr))`;
+  const segs = o.stages.map((st, i) => `<div class="seg" title="${esc(st)}"><i style="width:${o.received || i < c.stage ? 100 : i === c.stage ? Math.round(qtyIn * 100) : 0}%"></i></div>`).join('');
+  const labels = o.stages.map((st, i) => `<span class="${i === c.stage ? 'cur' : ''}">${esc(st)}</span>`).join('');
+  const del = `<button class="btn" data-odel="${esc(o.id)}">ลบ</button>`;
+  return `<article class="ocard ${o.received ? 'isdone' : ''}">
+    <div class="ohead"><div><div class="sub">${esc(o.supplier)}${o.orderNo ? ' · ' + esc(o.orderNo) : ''}</div><h3>${esc(o.item)}${o.qty ? ` · ${o.qty.toLocaleString('th-TH')} ${esc(o.unit)}` : ''}</h3></div><span class="pill ${k}">${w}</span></div>
+    <div><div class="steps" style="${cols}">${segs}${o.received ? '' : `<span class="plan" style="left:${c.plannedPct}%">แผน</span>`}</div><div class="slabels" style="${cols}">${labels}</div></div>
+    <p class="olast">${last ? `<b>${esc(o.stages[last.stage])}${o.qty && last.doneQty ? ` ${last.doneQty.toLocaleString('th-TH')}/${o.qty.toLocaleString('th-TH')} ${esc(o.unit)}` : ''}</b> · อัปเดต ${thShort(last.date)}${last.note ? ' · ' + esc(last.note) : ''}` : 'ยังไม่มีอัปเดตจากซัพพลายเออร์'} · ตามแผนควรถึง <b>${esc(o.stages[c.plannedStage])}</b></p>
+    <div class="ofig"><div class="${c.daysLeft < 0 && !o.received ? 'bad' : ''}"><b>${thShort(o.due)}</b><span>${o.received ? 'กำหนดส่ง' : c.daysLeft >= 0 ? `ส่งของ · อีก ${c.daysLeft} วัน` : 'เลยกำหนดส่ง'}</span></div><div class="${c.late ? 'bad' : ''}"><b>${c.forecast ? thShort(c.forecast) : '-'}</b><span>คาดว่าเสร็จ</span></div><div class="${c.needCheck ? 'bad' : ''}"><b>${o.received ? '-' : c.needCheck ? 'ถึงเวลาแล้ว' : thShort(c.nextCheck)}</b><span>ถามความคืบหน้า</span></div></div>
+    ${o.received ? `<div class="acts"><button class="btn" data-orecv="${esc(o.id)}" data-v="0">ยังไม่ได้รับของ</button>${del}</div>` : `<div class="acts"><button class="btn dark" data-prog="${esc(o.id)}">อัปเดตความคืบหน้า</button><button class="btn" data-ask="${esc(o.id)}">ข้อความถามซัพ</button><button class="btn" data-orecv="${esc(o.id)}" data-v="1">รับของแล้ว</button><button class="btn" data-oedit="${esc(o.id)}">แก้ไข</button></div>`}
+    ${o.updates.length || (o.mails || []).length ? `<details class="hist"><summary>ประวัติอัปเดต ${o.updates.length} ครั้ง${(o.mails || []).length ? ` · อีเมล ${o.mails.length} ฉบับ` : ''}</summary>${o.updates.slice().reverse().map((u) => `<div class="hrow"><time>${thShort(u.date)}</time><span>${esc(o.stages[u.stage])}${u.doneQty ? ` ${u.doneQty.toLocaleString('th-TH')} ${esc(o.unit)}` : ''}${u.note ? ' · ' + esc(u.note) : ''}</span>${u.photo || u.photoUrl ? `<img src="${u.photoUrl ? u.photoUrl : 'photos/' + esc(u.photo)}" alt="รูปความคืบหน้า ${thShort(u.date)}" loading="lazy">` : ''}</div>`).join('')}${(o.mails || []).map((m) => `<div class="hrow"><time>อีเมล</time><span>${m.link ? `<a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.subject)}</a>` : esc(m.subject)}</span></div>`).join('')}${o.received ? '' : `<div class="acts" style="margin-top:8px">${del}</div>`}</details>` : ''}
+  </article>`;
+}
+const findOrder = (id) => (data.orders || []).find((o) => o.id === id);
+let editing = null, progId = null, askId = null;
+function openOrderDlg(o) {
+  editing = o ? o.id : null;
+  $('orderDlgTitle').textContent = o ? 'แก้ไขออร์เดอร์' : 'เปิดออร์เดอร์ใหม่';
+  $('oSupplier').value = o ? o.supplier : ''; $('oContact').value = o ? o.contact || '' : ''; $('oItem').value = o ? o.item : '';
+  $('oQty').value = o ? o.qty || '' : ''; $('oUnit').value = o ? o.unit : 'ตัว'; $('oNo').value = o ? o.orderNo : '';
+  $('oStart').value = o ? o.start : TODAY; $('oDue').value = o ? o.due : addD(TODAY, 21);
+  $('oStages').value = (o ? o.stages : STAGES).join(', '); $('oDay').value = o ? o.checkDay : 1; $('oTime').value = o ? o.checkTime : '10:00';
+  $('orderErr').textContent = ''; $('orderDlg').showModal();
+}
+function openProg(id) {
+  const o = findOrder(id); if (!o) return; progId = id;
+  $('progWhat').textContent = `${o.supplier} · ${o.item}`;
+  $('pStage').innerHTML = o.stages.map((st, i) => `<option value="${i}">${i + 1}. ${esc(st)}</option>`).join('');
+  $('pStage').value = o.calc.stage; $('pQty').value = ''; $('pQty').max = o.qty || ''; $('pQty').placeholder = o.qty ? `จาก ${o.qty} ${o.unit}` : '';
+  $('pDate').value = TODAY; $('pNote').value = ''; $('pPhoto').value = '';
+  $('progDlg').showModal();
+}
+function askText(o, end) {
+  const name = o.contact || o.supplier;
+  return `สวัสดี${end} ${name}\nขอสอบถามความคืบหน้าออร์เดอร์ ${o.item}${o.qty ? ` ${o.qty.toLocaleString('th-TH')} ${o.unit}` : ''}${o.orderNo ? ` (${o.orderNo})` : ''} ${end}\nตอนนี้ถึงขั้นตอนไหนแล้ว และเสร็จไปประมาณกี่${o.unit || 'ชิ้น'}${end}\nรบกวนส่งรูปงานล่าสุดมาด้วยนะ${end}\nกำหนดส่งยังเป็น${thLong(o.due)}เหมือนเดิมไหม${end} ขอบคุณ${end}`;
+}
+function fillAsk() {
+  const o = findOrder(askId); if (!o) return;
+  $('askText').value = askText(o, $('askEnd').value);
+  syncLine();
+}
+function syncLine() { $('askLine').href = 'https://line.me/R/share?text=' + encodeURIComponent($('askText').value); }
+function openAsk(id) {
+  askId = id;
+  try { $('askEnd').value = localStorage.getItem('opsdash-end') || 'ครับ'; } catch (_) {}
+  fillAsk(); $('askDlg').showModal();
+}
+// ย่อรูปก่อนส่ง (ด้านยาวไม่เกิน 1600px) เพื่อไม่ให้ไฟล์ใหญ่เกิน
+function shrink(file) {
+  return new Promise((resolve) => {
+    if (!file) return resolve(null);
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); resolve(cv.toDataURL('image/jpeg', 0.82)); };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+async function orderApi(path, body, msg) {
+  try { data = { ...data, ...(await api('api/orders/' + path, body)) }; render(); if (msg) toast(msg); return true; }
+  catch (e) { toast('ไม่สำเร็จ: ' + e.message); return false; }
+}
+function demoOrders(fn, msg) { fn(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); render(); if (msg) toast(msg); }
+function rebuildDemoOrderTasks() {
+  data.tasks = data.tasks.filter((t) => t.source !== 'order');
+  for (const o of data.orders) {
+    if (o.received) continue;
+    const c = o.calc, name = `${o.item} ${o.qty} ${o.unit}`, base = { source: 'order', system: o.supplier, dueAuto: true, action: { type: 'order', id: o.id, label: 'อัปเดตความคืบหน้า' } };
+    if (c.needCheck) data.tasks.push({ ...base, id: 'oc' + o.id, level: 'warn', title: `ถามความคืบหน้า: ${name}`, detail: `ล่าสุด: ${o.stages[c.stage]} · ตามแผนควรถึง ${o.stages[c.plannedStage]}`, due: c.checkDate });
+    if (c.behind || c.late) data.tasks.push({ ...base, id: 'ob' + o.id, level: c.late && diff(o.due, c.forecast) > 3 ? 'critical' : 'warn', title: `ช้ากว่าแผน: ${name}`, detail: `ทำได้ ${c.progressPct}% แผนควรได้ ${c.plannedPct}%${c.forecast ? ` · คาดเสร็จ ${thShort(c.forecast)}` : ''} · คุยแผนเร่งกับซัพ`, due: TODAY });
+    if (c.daysLeft >= 0 && c.daysLeft <= 3) data.tasks.push({ ...base, id: 'or' + o.id, level: 'info', title: `เตรียมรับของ/ตรวจ QC: ${name}`, detail: '', due: TODAY });
+  }
+  data.tasks.sort((a, b) => a.due.localeCompare(b.due));
+}
+
+function renderNas() {
+  $('nasCards').innerHTML = data.nas.map((x) => {
+    if (!x.online) return `<div class="box"><h3>${esc(x.name)}</h3><p class="tag bad">เชื่อมต่อไม่ได้</p><p class="sub">${esc(x.error)}</p></div>`;
+    const disks = (x.disks || []).map((d) => `<span class="tag ${/normal|healthy/i.test(d.smart || 'normal') ? 'good' : 'bad'}">${esc(d.name.replace('Drive ', 'D'))} ${esc(d.temp)}°</span>`).join('');
+    const cs = (x.cloudSync || []).map((c) => `<dt>${esc(c.name)}</dt><dd>${/error/i.test(c.status) ? '<span class="tag bad">ผิดพลาด</span>' : c.pending ? `<span class="tag warn">รอ ${c.pending} ไฟล์</span>` : '<span class="tag good">ครบแล้ว</span>'}</dd>`).join('');
+    const bk = (x.backups || []).length ? x.backups.map((b) => `<dt>${esc(b.name)}</dt><dd><span class="tag ${/fail|error/i.test(b.result) ? 'bad' : 'good'}">${/fail|error/i.test(b.result) ? 'ล้มเหลว' : 'สำเร็จ'}</span></dd>`).join('') : '<dt>Hyper Backup</dt><dd><span class="tag warn">ยังไม่ได้ตั้ง</span></dd>';
+    return `<div class="box"><h3>${esc(x.name)}</h3><div class="sub">${esc(x.model)} · เปิดมา ${Math.floor((x.uptimeSec || 0) / 86400)} วัน</div>
+      <dl class="kv"><dt>DSM</dt><dd>${esc(x.firmware)}${x.update && x.update.available ? `<br><span class="tag warn">มี ${esc(x.update.version)}</span>` : ''}</dd><dt>อุณหภูมิ</dt><dd>${esc(x.temperature)}°C</dd><dt>CPU / แรม</dt><dd>${esc(x.cpu)}% / ${esc(x.ram)}%</dd>${(x.volumes || []).map((v) => `<dt>${esc(v.name)}</dt><dd>${v.pct}% · ว่าง ${gb(v.total - v.used)}</dd>`).join('')}${cs}${bk}</dl>
+      <div>${disks}</div><div class="acts" style="margin-top:12px"><a class="btn dark" href="${esc(x.links.update)}" target="_blank" rel="noopener">อัปเดต DSM</a><a class="btn" href="${esc(x.links.cloudSync)}" target="_blank" rel="noopener">Cloud Sync</a><a class="btn" href="${esc(x.links.backup)}" target="_blank" rel="noopener">Backup</a></div></div>`;
+  }).join('');
+}
+
+function renderWeb() {
+  $('sites').innerHTML = [...data.wordpress, ...data.apps].map((s) => {
+    const e = s.health ? s.health.errors24h : null;
+    return `<tr><td>${esc(s.name)}</td><td><span class="tag ${s.up ? 'good' : 'bad'}">${s.up ? 'ออนไลน์' : 'ล่ม'}</span></td><td class="r">${s.ms ? (s.ms / 1000).toFixed(2) + ' วิ' : '-'}</td><td class="r">${s.sslDays != null ? `<span class="tag ${s.sslDays <= 7 ? 'bad' : s.sslDays <= 21 ? 'warn' : ''}">${s.sslDays} วัน</span>` : '-'}</td><td class="r">${e ?? '-'}</td><td>${esc(s.health ? s.health.version : s.core ? 'WP ' + s.core.current : '-')}</td></tr>`;
+  }).join('');
+  $('wp').innerHTML = data.wordpress.map((w) => `<h3 style="margin:0 0 6px">${esc(w.name)}: ปลั๊กอินและธีม</h3>${w.wpError ? `<p class="tag bad">${esc(w.wpError)}</p>` : ''}<table><thead><tr><th>ชื่อ</th><th>ใช้อยู่</th><th>เวอร์ชันใหม่</th></tr></thead><tbody>${[...(w.plugins || []), ...(w.themes || []).map((x) => ({ ...x, name: x.name + ' (ธีม)' }))].map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.version)}</td><td>${p.new_version ? `<span class="tag warn">${esc(p.new_version)}</span>` : '<span class="tag good">ล่าสุดแล้ว</span>'}</td></tr>`).join('')}</tbody></table>`).join('');
+}
+
+// ---------- การกระทำ ----------
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ops-dashboard' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function setTask(id, patch, msg) {
+  if (demo) {
+    const t = data.tasks.find((x) => x.id === id);
+    if (patch.done || patch.snoozeDays) { data.tasks = data.tasks.filter((x) => x.id !== id); data.hidden++; }
+    if (patch.due) { t.due = patch.due; t.dueAuto = false; t.fromText = false; data.tasks.sort((a, b) => a.due.localeCompare(b.due)); }
+  } else {
+    try { data = { ...data, ...(await api('api/task', { id, ...patch })) }; } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); return; }
+  }
+  if (patch.done || patch.snoozeDays) open = null;
+  render(); toast(msg);
+}
+
+document.addEventListener('click', async (ev) => {
+  const cl = ev.target.closest('[data-close]');
+  if (cl) { $(cl.dataset.close).close(); return; }
+  const pg = ev.target.closest('[data-prog]');
+  if (pg) { openProg(pg.dataset.prog); return; }
+  const ak = ev.target.closest('[data-ask]');
+  if (ak) { openAsk(ak.dataset.ask); return; }
+  const ed = ev.target.closest('[data-oedit]');
+  if (ed) { openOrderDlg(findOrder(ed.dataset.oedit)); return; }
+  const rc = ev.target.closest('[data-orecv]');
+  if (rc) { const v = rc.dataset.v === '1', id = rc.dataset.orecv;
+    if (demo) demoOrders(() => { findOrder(id).received = v; }, v ? 'ปิดออร์เดอร์ รับของแล้ว' : 'เปิดออร์เดอร์อีกครั้ง');
+    else orderApi('close', { id, received: v }, v ? 'ปิดออร์เดอร์ รับของแล้ว' : 'เปิดออร์เดอร์อีกครั้ง');
+    return; }
+  const dl = ev.target.closest('[data-odel]');
+  if (dl) { if (!dl.classList.contains('red')) { dl.classList.add('red'); dl.textContent = 'ยืนยันลบ'; return; }
+    const id = dl.dataset.odel;
+    if (demo) demoOrders(() => { data.orders = data.orders.filter((o) => o.id !== id); }, 'ลบออร์เดอร์แล้ว');
+    else orderApi('delete', { id }, 'ลบออร์เดอร์แล้ว');
+    return; }
+  const o = ev.target.closest('[data-open]');
+  if (o) { open = open === o.dataset.open ? null : o.dataset.open; renderList(); return; }
+  const f = ev.target.closest('[data-f]');
+  if (f) { filter = f.dataset.f; renderList(); return; }
+  const day = ev.target.closest('[data-day]');
+  if (day) { selDate = day.dataset.day; if (selDate.slice(0, 7) !== calMonth) calMonth = selDate.slice(0, 7); renderCal(); return; }
+  const a = ev.target.closest('[data-a]');
+  if (!a) return;
+  const id = a.dataset.id;
+  if (a.dataset.a === 'done') setTask(id, { done: true }, 'ย้ายไปงานที่เสร็จแล้ว');
+  if (a.dataset.a === 'snooze1') setTask(id, { snoozeDays: 1 }, 'เลื่อนไปพรุ่งนี้');
+  if (a.dataset.a === 'snooze7') setTask(id, { snoozeDays: 7 }, 'เลื่อนไป 7 วัน');
+  if (a.dataset.a === 'wp') {
+    const t = data.tasks.find((x) => x.id === id), msg = $('msg-' + id);
+    if (!a.classList.contains('red')) { a.classList.add('red'); a.textContent = 'ยืนยันอัปเดต'; msg.textContent = 'กดอีกครั้งเพื่อสั่งอัปเดต แนะนำให้สำรองเว็บก่อน'; return; }
+    a.disabled = true; a.textContent = 'กำลังอัปเดต…'; msg.textContent = '';
+    if (demo) { setTimeout(() => { a.textContent = 'ตัวอย่าง'; msg.textContent = 'ในระบบจริงปุ่มนี้จะสั่ง WordPress อัปเดตทันที'; }, 700); return; }
+    try { const j = await api('api/wp/update', t.action); msg.textContent = j.message || ''; a.textContent = j.ok ? 'เสร็จแล้ว' : 'ไม่สำเร็จ'; } catch (e) { a.textContent = 'ไม่สำเร็จ'; msg.textContent = e.message; }
+  }
+});
+document.addEventListener('change', (ev) => {
+  const el = ev.target.closest('[data-due]');
+  if (el && el.value) setTask(el.dataset.due, { due: el.value }, 'เปลี่ยนวันกำหนดเป็น ' + thShort(el.value));
+});
+$('q').addEventListener('input', () => { if (view === 'nas' || view === 'web' || view === 'orders') { location.hash = 'tasks'; } renderList(); });
+$('prevM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); });
+$('nextM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m, 1)).slice(0, 7); renderCal(); });
+$('newOrderBtn').addEventListener('click', () => openOrderDlg(null));
+$('orderForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = { supplier: $('oSupplier').value.trim(), contact: $('oContact').value.trim(), item: $('oItem').value.trim(), qty: +$('oQty').value || 0, unit: $('oUnit').value.trim() || 'ตัว', orderNo: $('oNo').value.trim(), start: $('oStart').value, due: $('oDue').value, stages: $('oStages').value.split(/[,\n→>]+/).map((x) => x.trim()).filter(Boolean), checkDay: +$('oDay').value, checkTime: $('oTime').value || '10:00' };
+  if (!b.supplier || !b.item || !b.due || b.due < b.start) { $('orderErr').textContent = 'กรอกซัพพลายเออร์ รายการ และกำหนดเสร็จที่ไม่ก่อนวันสั่ง'; return; }
+  if (b.stages.length < 2) b.stages = STAGES;
+  if (demo) demoOrders(() => { if (editing) Object.assign(findOrder(editing), b); else data.orders.push({ ...b, id: 'd' + Date.now(), updates: [], received: false, mails: [] }); }, editing ? 'บันทึกการแก้ไขแล้ว' : 'เปิดออร์เดอร์แล้ว');
+  else if (!(await orderApi(editing ? 'edit' : 'create', editing ? { id: editing, ...b } : b, editing ? 'บันทึกการแก้ไขแล้ว' : 'เปิดออร์เดอร์แล้ว'))) return;
+  $('orderDlg').close();
+});
+$('progForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = { id: progId, stage: +$('pStage').value, doneQty: +$('pQty').value || 0, date: $('pDate').value || TODAY, note: $('pNote').value.trim() };
+  const photo = await shrink($('pPhoto').files[0]);
+  if (demo) demoOrders(() => { const o = findOrder(progId); o.updates.push({ ...b, photoUrl: photo }); o.updates.sort((x, y) => x.date.localeCompare(y.date)); }, 'บันทึกความคืบหน้าแล้ว');
+  else if (!(await orderApi('progress', { ...b, photo }, 'บันทึกความคืบหน้าแล้ว'))) return;
+  $('progDlg').close();
+});
+$('askEnd').addEventListener('change', () => { try { localStorage.setItem('opsdash-end', $('askEnd').value); } catch (_) {} fillAsk(); });
+$('askText').addEventListener('input', syncLine);
+$('askCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('askText').value); toast('คัดลอกข้อความแล้ว วางในแชท LINE ได้เลย'); } catch (_) { $('askText').select(); toast('เลือกข้อความไว้แล้ว กดคัดลอกเองได้'); } });
+$('addBtn').addEventListener('click', () => { $('addDue').value = addD(TODAY, 2); $('addDlg').showModal(); $('addTitle').focus(); });
+$('addForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (ev.submitter && ev.submitter.value === 'cancel') { $('addDlg').close(); return; }
+  const body = { title: $('addTitle').value.trim(), due: $('addDue').value || addD(TODAY, 2), level: $('addLevel').value };
+  if (!body.title) return;
+  if (demo) { data.tasks.push({ id: 'n' + Date.now(), source: 'manual', system: 'งานของฉัน', title: body.title, detail: '', due: body.due, level: body.level, dueAuto: false }); data.tasks.sort((a, b) => a.due.localeCompare(b.due)); }
+  else { try { data = { ...data, ...(await api('api/manual', body)) }; } catch (e) { toast('เพิ่มไม่สำเร็จ: ' + e.message); return; } }
+  $('addDlg').close(); $('addTitle').value = ''; render(); toast('เพิ่มงานแล้ว');
+});
+$('refresh').addEventListener('click', () => demo ? toast('ตัวอย่าง: ในระบบจริงจะตรวจทุกระบบทันที') : load(true));
+$('tg').addEventListener('click', async () => {
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะส่งข้อความทดสอบเข้า Telegram'); return; }
+  try { await api('api/telegram/test', {}); toast('ส่งข้อความทดสอบแล้ว'); } catch (e) { toast('ส่งไม่สำเร็จ: ' + e.message); }
+});
+
+function route() {
+  const h = location.hash.slice(1);
+  view = ['overview', 'tasks', 'orders', 'nas', 'web', 'mail'].includes(h) ? h : 'overview';
+  filter = 'all'; open = null;
+  if (data) render();
+}
+window.addEventListener('hashchange', route);
+
+async function load(force) {
+  try {
+    const r = await fetch(force ? 'api/refresh' : 'api/status', force ? { method: 'POST', headers: { 'X-Requested-With': 'ops-dashboard' } } : {});
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+    if (force) toast('ตรวจครบทุกระบบแล้ว');
+    if (!data.updatedAt) setTimeout(() => load(false), 4000);
+  } catch (_) {
+    if (!data || demo) { demo = true; data = demoData(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); $('demo').hidden = false; }
+  }
+  render();
+}
+route();
+load(false);
+setInterval(() => { if (!demo && !open) load(false); }, 60000);
+}
+</script>
+</body>
+</html>
