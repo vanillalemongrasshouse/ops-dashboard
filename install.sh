@@ -47,7 +47,9 @@ sleep 2
 systemctl is-active --quiet ops-dashboard && echo "บริการทำงานแล้ว" || { journalctl -u ops-dashboard -n 30 --no-pager; exit 1; }
 
 step "5/7 ตั้ง Nginx สำหรับ $DOMAIN"
-if [ -n "$DOMAIN" ]; then
+if grep -q ssl_certificate /etc/nginx/sites-available/ops-dashboard 2>/dev/null; then
+  echo "ตั้ง Nginx และ HTTPS ไว้แล้ว ข้ามขั้น 5-6"
+elif [ -n "$DOMAIN" ]; then
   cat > /etc/nginx/sites-available/ops-dashboard <<NGINX
 server {
   listen 80;
