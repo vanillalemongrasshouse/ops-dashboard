@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const { createCollector } = require('./lib/collector');
 const { createStore } = require('./lib/store');
 const wordpress = require('./lib/wordpress');
+const { createSettings } = require('./lib/settings');
+const { zip } = require('./lib/zip');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -16,6 +18,7 @@ if (!fs.existsSync(CONFIG_PATH)) {
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
 const collector = createCollector(config, store);
+const settings = createSettings(config, CONFIG_PATH);
 const PUBLIC = path.join(__dirname, 'public');
 const PHOTOS = path.join(path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json')), 'photos');
 
@@ -75,11 +78,48 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, 'http://localhost');
   try {
-    if (url.pathname === '/api/status' && req.method === 'GET') return send(res, 200, collector.get());
-    if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
-    if (url.pathname === '/api/telegram/test' && req.method === 'POST') { await collector.sendTest(); return send(res, 200, { ok: true }); }
     // ทุกคำสั่งที่เปลี่ยนข้อมูลต้องมี header นี้ (ฟอร์มจากเว็บอื่นส่งมาไม่ได้)
     if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
+    if (url.pathname === '/api/status' && req.method === 'GET') {
+      const v = settings.view();
+      return send(res, 200, { ...collector.get(), setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
+    }
+    if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
+    if (url.pathname === '/api/telegram/test' && req.method === 'POST') {
+      try { if (!(await collector.sendTest())) throw new Error('ยังไม่ได้ตั้งค่า Telegram'); return send(res, 200, { ok: true }); } catch (e) { return send(res, 400, { ok: false, message: e.message }); }
+    }
+    if (url.pathname === '/api/settings' && req.method === 'GET') return send(res, 200, settings.view());
+    if (url.pathname === '/api/settings/apps-script' && req.method === 'GET') {
+      // สคริปต์ Gmail ที่ใส่ URL และคีย์ให้แล้ว คัดลอกไปวางใน Google Apps Script ได้ทันที
+      const v = settings.view();
+      const code = fs.readFileSync(path.join(__dirname, 'apps-script', 'gmail-to-dashboard.gs'), 'utf8')
+        .replace(/const DASHBOARD_URL = '.*?';/, `const DASHBOARD_URL = '${v.inbox.url}';`)
+        .replace(/const INBOX_KEY = '.*?';/, `const INBOX_KEY = '${v.inbox.key}';`);
+      return send(res, 200, code, 'text/plain; charset=utf-8');
+    }
+    if (url.pathname === '/download/ops-dashboard-connector.zip' && req.method === 'GET') {
+      const php = fs.readFileSync(path.join(__dirname, 'wordpress-plugin', 'ops-dashboard-connector.php'));
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="ops-dashboard-connector.zip"' });
+      return res.end(zip([{ name: 'ops-dashboard-connector/ops-dashboard-connector.php', data: php }]));
+    }
+    if (url.pathname.startsWith('/api/settings/') && req.method === 'POST') {
+      const body = await readBody(req);
+      try {
+        const what = url.pathname.slice(14);
+        let extra = {};
+        if (what === 'nas') settings.setNas(body.list);
+        else if (what === 'wordpress') settings.setWordpress(body.list);
+        else if (what === 'apps') settings.setApps(body.list);
+        else if (what === 'telegram') extra = await settings.setTelegram(body);
+        else if (what === 'telegram/detect') extra = await settings.detectChat();
+        else return send(res, 404, { ok: false });
+        // ตรวจทุกระบบใหม่ทันที เพื่อให้เห็นผลการเชื่อมต่อ
+        const state = what.startsWith('telegram') ? collector.get() : await collector.refresh();
+        return send(res, 200, { ok: true, ...extra, settings: settings.view(), state });
+      } catch (e) {
+        return send(res, 400, { ok: false, message: e.message });
+      }
+    }
     if (url.pathname === '/api/manual' && req.method === 'POST') return send(res, 200, collector.addManual(await readBody(req)));
     if (url.pathname.startsWith('/api/orders') && req.method === 'POST') {
       const body = await readBody(req, 6e6);

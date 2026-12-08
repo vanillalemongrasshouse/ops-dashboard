@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>แดชบอร์ดงานเซิร์ฟเวอร์</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f2e4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
 <meta name="claude:search" content="แดชบอร์ดรวมงานดูแลเซิร์ฟเวอร์ในหน้าเดียว แสดงงานที่ต้องทำพร้อมวันกำหนด ปฏิทิน และไทม์ไลน์ รวมสถานะ NAS เว็บไซต์ WordPress เว็บแอป VPS และงานที่ดึงมาจากอีเมล โทนสีพาสเทล การ์ดมุมมน แถบเมนูดำด้านซ้าย บนมือถือเป็นแถบเมนูด้านล่าง คล้ายแดชบอร์ดผู้ดูแลระบบหรือ task manager">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -68,6 +71,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
 <main>
   <div class="top">
     <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">ค้นหางาน</span><input id="q" type="search" placeholder="ค้นหางาน ระบบ หรืออีเมล" autocomplete="off"></label>
+    <a class="round" href="#settings" aria-label="ตั้งค่าการเชื่อมต่อ" style="color:inherit"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
     <button class="round" id="addBtn" aria-label="เพิ่มงานเอง"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <h1 id="hello">สวัสดี</h1>
@@ -98,6 +102,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
 .mailtop{font-size:13px;margin-top:auto;position:relative;z-index:1;background:rgba(255,255,255,.5);border-radius:12px;padding:8px 10px}
 .mailtop b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
+<section id="v-setup"></section>
 <section id="v-overview">
   <div class="cards">
     <div class="card c-y"><h2>งานตามกำหนด</h2><div class="stats" id="dueStats"></div><div class="week" id="week" aria-label="จำนวนงานแต่ละวันใน 7 วันข้างหน้า"></div>
@@ -202,6 +207,35 @@ td.r,th.r{text-align:right}
 .hrow img{grid-column:2;max-width:160px;border-radius:10px;display:block}
 @media (max-width:440px){.slabels span:not(.cur){visibility:hidden}.ofig b{font-size:13px}}
 </style>
+<style>
+.setup{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:22px}
+.setup h2{font-size:17px;margin:0 0 4px;font-weight:600}
+.setup p{margin:0 0 10px;font-size:13.5px;color:var(--mute)}
+.steps2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.steps2 a{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg);text-decoration:none;color:inherit;font-size:14px;min-height:44px}
+.steps2 a b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none;border:1.5px solid var(--mute);color:var(--mute)}
+.steps2 a.done b{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.steps2 a.done{color:var(--mute)}
+.set{display:grid;gap:14px}
+.set .box h3{font-size:17px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.help{font-size:13.5px;color:var(--mute);margin:6px 0 12px}
+.help ol{margin:6px 0 0;padding-left:20px}
+.help li{margin:3px 0}
+.help code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;position:relative}
+.frow label,.fone label{display:grid;gap:3px;font-size:12.5px;color:var(--mute)}
+.frow input,.fone input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);width:100%;min-height:40px}
+.frow .st{grid-column:1/-1;font-size:13px}
+.frow .rm{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--mute);cursor:pointer;width:32px;height:32px;border-radius:50%;font-size:18px}
+.fone{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.copyline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.copyline .mono{flex:1;min-width:0;padding:8px 10px;display:block}
+.ok-t{color:var(--ok)}.bad-t{color:var(--crit)}
+</style>
+<section id="v-settings" hidden>
+  <div class="listhead"><h2>ตั้งค่าการเชื่อมต่อ</h2></div>
+  <div class="set" id="settingsBody"><div class="empty">กำลังโหลด…</div></div>
+</section>
 <section id="v-orders-mini"><div class="ostrip" id="ostrip"></div></section>
 <section id="v-orders" hidden>
   <div class="listhead"><h2>ออร์เดอร์ซัพพลายเออร์</h2><button class="btn dark" id="newOrderBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เปิดออร์เดอร์</button></div>
@@ -273,6 +307,10 @@ dialog .acts{justify-content:flex-end;margin-top:6px}
   .card .shape{display:none}
   .more{padding-left:12px}
 }
+body[data-view=settings] .side{display:none}
+body[data-view=settings] .app{grid-template-columns:200px minmax(0,1fr)}
+@media (max-width:1180px){body[data-view=settings] .app{grid-template-columns:72px minmax(0,1fr)}}
+@media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
 @media (max-width:440px){.cards{gap:8px}.card{min-height:0;padding:12px;border-radius:16px}.card h2{font-size:15px;margin-bottom:4px}.stats{gap:12px}.stats b{font-size:19px}.ph-x,.sysdots .ok{display:none}.mailtop{font-size:12px;padding:6px 8px}.mailtop span{display:none}.sysdots span{font-size:11px}.week{height:52px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
 </style>
 <dialog id="orderDlg"><form id="orderForm">
@@ -345,7 +383,7 @@ function demoData() {
   const L = (label) => ({ type: 'link', url: '#', label });
   const W = (kind, slug) => ({ type: 'wp-update', site: 'wp1', kind, slug, label: 'อัปเดต' });
   return {
-    updatedAt: new Date().toISOString(), hidden: 2,
+    updatedAt: new Date().toISOString(), hidden: 2, setup: { telegram: true, nas: 3, wordpress: 1, apps: 3, mail: true },
     nas: [
       { id: 'nas1', name: 'NAS 1', online: true, model: 'DS923+', firmware: 'DSM 7.2.2-72806 Update 4', temperature: 41, cpu: 7, ram: 38, uptimeSec: 3456000, update: { available: true, version: 'DSM 7.3-81180' }, volumes: [{ name: 'Volume 1', total: 21.8 * T, used: 19.1 * T, pct: 88 }], disks: [{ name: 'Drive 1', temp: 38, smart: 'normal' }, { name: 'Drive 2', temp: 39, smart: 'normal' }, { name: 'Drive 3', temp: 40, smart: 'normal' }, { name: 'Drive 4', temp: 39, smart: 'normal' }], cloudSync: [{ name: 'Drive → /งานลูกค้า', status: 'syncing', pending: 23 }], backups: [{ name: 'รายวัน → NAS 2', result: 'done' }], links: { update: '#', cloudSync: '#', backup: '#' } },
       { id: 'nas2', name: 'NAS 2', online: true, model: 'DS923+', firmware: 'DSM 7.3-81180', temperature: 44, cpu: 12, ram: 51, uptimeSec: 1209600, update: { available: false }, volumes: [{ name: 'Volume 1', total: 10.9 * T, used: 6.2 * T, pct: 57 }], disks: [{ name: 'Drive 1', temp: 41, smart: 'normal' }, { name: 'Drive 2', temp: 42, smart: 'normal' }], cloudSync: [{ name: 'Drive → /เอกสาร', status: 'uptodate', pending: 0 }], backups: [{ name: 'รายสัปดาห์ → C2', result: 'done' }], links: { update: '#', cloudSync: '#', backup: '#' } },
@@ -400,7 +438,7 @@ function filtered() {
   const q = $('q').value.trim().toLowerCase();
   return data.tasks.filter((t) => {
     if (view === 'mail' && t.source !== 'email') return false;
-    if (view === 'nas' || view === 'web' || view === 'orders') return false;
+    if (['nas', 'web', 'orders', 'settings'].includes(view)) return false;
     const n = diff(TODAY, t.due);
     if (filter === 'late' && n >= 0) return false;
     if (filter === 'today' && n > 0) return false;
@@ -420,7 +458,7 @@ function render() {
   const mails = t.filter((x) => x.source === 'email');
   const h = new Date().getHours();
   $('hello').textContent = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  $('lede').textContent = t.length ? `วันนี้ต้องทำ ${today + late} งาน${late ? ` (เกินกำหนด ${late})` : ''} · ภายใน 7 วันอีก ${week} งาน · งานจากอีเมล ${mails.length} ฉบับ` : 'ไม่มีงานค้าง ทุกระบบทำงานปกติ';
+  $('lede').textContent = t.length ? `วันนี้ต้องทำ ${today + late} งาน${late ? ` (เกินกำหนด ${late})` : ''} · ภายใน 7 วันอีก ${week} งาน · งานจากอีเมล ${mails.length} ฉบับ` : (!data.nas.length && !data.wordpress.length && !data.apps.length ? 'ยังไม่ได้เชื่อมระบบไหน เริ่มจากรายการด้านล่างได้เลย' : 'ไม่มีงานค้าง ทุกระบบทำงานปกติ');
   $('updated').textContent = data.updatedAt ? 'ตรวจล่าสุด ' + new Date(data.updatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'ยังไม่ได้ตรวจ';
   $('navCount').textContent = today + late || '';
   $('mailCount').textContent = mails.length || '';
@@ -436,6 +474,7 @@ function render() {
   $('sysStats').innerHTML = `<div><b>${okN}/${systems.length}</b><span>ปกติ</span></div><div><b>${t.filter((x) => x.level === 'critical').length}</b><span>ด่วน</span></div>`;
   $('sysdots').innerHTML = systems.map((s) => `<span class="${lvl(s)}">${esc(s.replace('เว็บไซต์ ', ''))}</span>`).join('');
   $('nasMini').innerHTML = data.nas.flatMap((n) => (n.volumes || []).map((v) => `<div><span>${esc(n.name)}</span><span>${v.pct}%<span class="ph-x"> · ${gb(v.total - v.used)} ว่าง</span></span><u><i style="width:${v.pct}%"></i></u></div>`)).join('');
+  if (!data.nas.length) $('nasMini').innerHTML = '<div style="font-size:13px;opacity:.75">ยังไม่ได้เชื่อม NAS</div>';
   $('mailStats').innerHTML = `<div><b>${mails.length}</b><span>รอทำ</span></div><div><b>${mails.filter((m) => m.level !== 'info').length}</b><span>สำคัญ</span></div>`;
   const lm = mails[0];
   $('mailTop').innerHTML = lm ? `<b>${esc(lm.title)}</b><span>${esc(lm.system)} · กำหนด ${thShort(lm.due)}</span>` : 'ยังไม่มีอีเมลงาน';
@@ -443,11 +482,13 @@ function render() {
   $('vpsHost').textContent = v ? v.hostname : '';
   $('vpsMini').innerHTML = v ? [['CPU', v.cpuPct, `${v.cpus} คอร์`], ['แรม', v.ram.pct, gb(v.ram.used) + ' / ' + gb(v.ram.total)], ['ดิสก์', v.disk ? v.disk.pct : 0, v.disk ? gb(v.disk.used) + ' / ' + gb(v.disk.total) : '']].map(([k, p, s]) => `<div><span>${k} ${p}%</span><span>${s}</span><u><i style="width:${p}%"></i></u></div>`).join('') : '';
 
-  renderList(); renderCal(); renderNas(); renderWeb(); renderOrders();
+  renderList(); renderCal(); renderNas(); renderWeb(); renderOrders(); renderSetup();
 }
 
 function renderList() {
-  const showList = view !== 'nas' && view !== 'web' && view !== 'orders';
+  document.body.dataset.view = view;
+  $('v-settings').hidden = view !== 'settings';
+  const showList = !['nas', 'web', 'orders', 'settings'].includes(view);
   $('v-orders').hidden = view !== 'orders';
   $('v-orders-mini').hidden = view !== 'overview';
   $('v-overview').hidden = view !== 'overview';
@@ -604,6 +645,7 @@ function rebuildDemoOrderTasks() {
 }
 
 function renderNas() {
+  if (!data.nas.length) { $('nasCards').innerHTML = '<div class="empty">ยังไม่ได้เชื่อม NAS <a class="btn dark" href="#settings" style="margin-left:8px">ไปตั้งค่า</a></div>'; return; }
   $('nasCards').innerHTML = data.nas.map((x) => {
     if (!x.online) return `<div class="box"><h3>${esc(x.name)}</h3><p class="tag bad">เชื่อมต่อไม่ได้</p><p class="sub">${esc(x.error)}</p></div>`;
     const disks = (x.disks || []).map((d) => `<span class="tag ${/normal|healthy/i.test(d.smart || 'normal') ? 'good' : 'bad'}">${esc(d.name.replace('Drive ', 'D'))} ${esc(d.temp)}°</span>`).join('');
@@ -616,12 +658,109 @@ function renderNas() {
 }
 
 function renderWeb() {
+  if (!data.wordpress.length && !data.apps.length) { $('sites').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--mute);font-weight:400">ยังไม่ได้เพิ่มเว็บ <a class="btn dark" href="#settings" style="margin-left:8px">ไปตั้งค่า</a></td></tr>'; $('wp').innerHTML = ''; return; }
   $('sites').innerHTML = [...data.wordpress, ...data.apps].map((s) => {
     const e = s.health ? s.health.errors24h : null;
     return `<tr><td>${esc(s.name)}</td><td><span class="tag ${s.up ? 'good' : 'bad'}">${s.up ? 'ออนไลน์' : 'ล่ม'}</span></td><td class="r">${s.ms ? (s.ms / 1000).toFixed(2) + ' วิ' : '-'}</td><td class="r">${s.sslDays != null ? `<span class="tag ${s.sslDays <= 7 ? 'bad' : s.sslDays <= 21 ? 'warn' : ''}">${s.sslDays} วัน</span>` : '-'}</td><td class="r">${e ?? '-'}</td><td>${esc(s.health ? s.health.version : s.core ? 'WP ' + s.core.current : '-')}</td></tr>`;
   }).join('');
   $('wp').innerHTML = data.wordpress.map((w) => `<h3 style="margin:0 0 6px">${esc(w.name)}: ปลั๊กอินและธีม</h3>${w.wpError ? `<p class="tag bad">${esc(w.wpError)}</p>` : ''}<table><thead><tr><th>ชื่อ</th><th>ใช้อยู่</th><th>เวอร์ชันใหม่</th></tr></thead><tbody>${[...(w.plugins || []), ...(w.themes || []).map((x) => ({ ...x, name: x.name + ' (ธีม)' }))].map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.version)}</td><td>${p.new_version ? `<span class="tag warn">${esc(p.new_version)}</span>` : '<span class="tag good">ล่าสุดแล้ว</span>'}</td></tr>`).join('')}</tbody></table>`).join('');
 }
+
+// ---------- เช็กลิสต์และหน้าตั้งค่า ----------
+function setupState() {
+  const su = data.setup || { telegram: true, nas: 1, wordpress: 1, apps: 1, mail: true };
+  return [['telegram', 'Telegram', su.telegram], ['nas', 'NAS', su.nas > 0], ['wordpress', 'WordPress', su.wordpress > 0], ['apps', 'เว็บแอป', su.apps > 0], ['gmail', 'Gmail', su.mail]];
+}
+function renderSetup() {
+  const st = setupState(), left = st.filter((x) => !x[2]).length;
+  $('v-setup').hidden = view !== 'overview' || !left;
+  $('v-setup').innerHTML = left ? `<div class="setup"><h2>เชื่อมระบบอีก ${left} อย่าง แดชบอร์ดจึงจะเริ่มเตือนงานได้</h2><p>กดแต่ละข้อเพื่อตั้งค่าจากมือถือได้เลย</p><div class="steps2">${st.map(([k, w, ok], i) => `<a href="#settings" data-goto="${k}" class="${ok ? 'done' : ''}"><b>${ok ? '✓' : i + 1}</b>${w}</a>`).join('')}</div></div>` : '';
+}
+
+let S = null;
+const DEMO_SETTINGS = { publicUrl: 'https://72-62-73-227.sslip.io', telegram: { configured: false, hasToken: false, chatId: '', dailyAt: '08:00' }, nas: [], wordpress: [], apps: [], inbox: { url: 'https://72-62-73-227.sslip.io/api/inbox', key: '(สร้างให้อัตโนมัติ)' } };
+async function loadSettings() {
+  if (demo) { S = S || JSON.parse(JSON.stringify(DEMO_SETTINGS)); renderSettings(); return; }
+  try { const r = await fetch('api/settings'); S = await r.json(); } catch (e) { $('settingsBody').innerHTML = `<div class="empty">โหลดไม่ได้: ${esc(e.message)}</div>`; return; }
+  renderSettings();
+}
+const inp = (id, label, val, attrs = '') => `<label>${label}<input id="${id}" value="${esc(val ?? '')}" ${attrs}></label>`;
+function nasStatus(id) { const n = (data.nas || []).find((x) => x.id === id); return !n ? '' : n.online ? `<span class="ok-t">✓ เชื่อมได้ · ${esc(n.model || '')} ${esc(n.firmware || '')}</span>` : `<span class="bad-t">✗ ${esc(n.error || 'เชื่อมไม่ได้')}</span>`; }
+function wpStatus(id) { const w = (data.wordpress || []).find((x) => x.id === id); return !w ? '' : w.wpError ? `<span class="bad-t">✗ ${esc(w.wpError)}</span>` : w.core ? `<span class="ok-t">✓ เชื่อมแล้ว · WP ${esc(w.core.current)} · ปลั๊กอิน ${w.plugins.length} ตัว</span>` : `<span class="bad-t">✗ ${esc(w.error || 'เปิดเว็บไม่ได้')}</span>`; }
+function appStatus(id) { const a = (data.apps || []).find((x) => x.id === id); return !a ? '' : a.up ? `<span class="ok-t">✓ ออนไลน์ ${(a.ms / 1000).toFixed(2)} วิ${a.sslDays != null ? ` · SSL เหลือ ${a.sslDays} วัน` : ''}</span>` : `<span class="bad-t">✗ ${esc(a.error || 'HTTP ' + a.httpStatus)}</span>`; }
+
+function renderSettings() {
+  if (!S) return;
+  const t = S.telegram;
+  const nasRows = (S.nas.length ? S.nas : [{ id: '', name: 'NAS 1', host: '', port: '5001', username: 'opsdash' }]).map((n, i) => `<div class="frow" data-row="nas" data-id="${esc(n.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>${inp('', 'ชื่อ', n.name, 'data-f="name"')}${inp('', 'IP ของ Tailscale', n.host, 'data-f="host" inputmode="decimal" placeholder="100.x.x.x"')}${inp('', 'พอร์ต DSM', n.port, 'data-f="port" inputmode="numeric"')}${inp('', 'บัญชี', n.username, 'data-f="username" autocapitalize="off"')}${inp('', 'รหัสผ่าน', '', `data-f="password" type="password" autocomplete="new-password" placeholder="${n.hasPassword ? '•••••• (เว้นว่าง = ไม่เปลี่ยน)' : ''}"`)}<div class="st">${nasStatus(n.id)}</div></div>`).join('');
+  const wpRows = (S.wordpress.length ? S.wordpress : [{ id: '', name: 'เว็บไซต์ WordPress', url: '' }]).map((w) => `<div class="frow" data-row="wp" data-id="${esc(w.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>${inp('', 'ชื่อเว็บ', w.name, 'data-f="name"')}${inp('', 'URL', w.url, 'data-f="url" inputmode="url" autocapitalize="off" placeholder="https://www.yourdomain.com"')}${w.defineLine ? `<div class="st">บรรทัดสำหรับ wp-config.php<div class="copyline"><code class="mono">${esc(w.defineLine)}</code><button class="btn" data-copy="${esc(w.defineLine)}">คัดลอก</button></div>${wpStatus(w.id)}</div>` : ''}</div>`).join('');
+  const defApps = [['trader', 'เว็บเทรดเดอร์'], ['pangkin', 'ปังคิณณ์'], ['osm', 'ทะเบียนลูกบ้าน อสม.']].map(([id, name]) => ({ id, name, url: '', healthUrl: '' }));
+  const appRows = (S.apps.length ? S.apps : defApps).map((a) => `<div class="frow" data-row="app" data-id="${esc(a.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>${inp('', 'ชื่อ', a.name, 'data-f="name"')}${inp('', 'URL', a.url, 'data-f="url" inputmode="url" autocapitalize="off" placeholder="https://..."')}${inp('', 'Health URL (ไม่บังคับ)', a.healthUrl, 'data-f="healthUrl" inputmode="url" autocapitalize="off"')}<div class="st">${appStatus(a.id)}</div></div>`).join('');
+  $('settingsBody').innerHTML = `
+  <div class="box" id="set-telegram"><h3>1. Telegram ${t.configured ? '<span class="tag good">เชื่อมแล้ว</span>' : '<span class="tag warn">ยังไม่เชื่อม</span>'}</h3>
+    <div class="help">${t.configured ? `ส่งแจ้งเตือนเข้าแชท ${esc(t.chatId)}` : '<ol><li>ใน Telegram ค้นหา <b>@BotFather</b> → พิมพ์ <code>/newbot</code> → ตั้งชื่อ → คัดลอก token</li><li>วาง token ด้านล่างแล้วกดบันทึก</li><li>ส่งข้อความอะไรก็ได้หาบอตของคุณ 1 ครั้ง แล้วกด "ค้นหาแชท"</li></ol>'}</div>
+    <div class="fone">${inp('tgToken', 'Bot token', '', `type="password" autocomplete="off" placeholder="${t.hasToken ? '•••••• (เว้นว่าง = ไม่เปลี่ยน)' : '123456789:AA...'}"`)}${inp('tgDaily', 'ส่งสรุปงานทุกวันเวลา', t.dailyAt, 'type="time"')}</div>
+    <div class="acts"><button class="btn dark" data-save="telegram">บันทึก</button>${t.hasToken ? '<button class="btn" data-save="detect">ค้นหาแชท</button>' : ''}${t.configured ? '<button class="btn" data-save="tgtest">ส่งข้อความทดสอบ</button>' : ''}</div></div>
+
+  <div class="box" id="set-nas"><h3>2. NAS Synology ${S.nas.length ? `<span class="tag good">${S.nas.length} ตัว</span>` : '<span class="tag warn">ยังไม่เชื่อม</span>'}</h3>
+    <div class="help">ทำที่ NAS แต่ละตัวก่อน:<ol><li>Package Center → ติดตั้ง <b>Tailscale</b> → ล็อกอินบัญชีเดียวกับ VPS</li><li>ดู IP (ขึ้นต้น 100.) ที่ <a href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">login.tailscale.com/admin/machines</a></li><li>Control Panel → User &amp; Group → สร้างบัญชี <code>opsdash</code> อยู่กลุ่ม administrators และ<b>ไม่เปิด 2FA</b></li></ol></div>
+    <div id="nasRows">${nasRows}</div>
+    <div class="acts"><button class="btn" data-add="nas">+ เพิ่ม NAS</button><button class="btn dark" data-save="nas">บันทึกและทดสอบ</button></div></div>
+
+  <div class="box" id="set-wordpress"><h3>3. WordPress ${S.wordpress.length ? `<span class="tag good">${S.wordpress.length} เว็บ</span>` : '<span class="tag warn">ยังไม่เชื่อม</span>'}</h3>
+    <div class="help"><ol><li>ใส่ URL ของเว็บแล้วกดบันทึก ระบบจะสร้างบรรทัดคีย์ให้</li><li>ดาวน์โหลด <a href="download/ops-dashboard-connector.zip">ปลั๊กอิน Ops Dashboard Connector</a> → wp-admin → Plugins → Add New → Upload → เปิดใช้งาน</li><li>คัดลอกบรรทัดคีย์ไปวางใน <code>wp-config.php</code> (ใน hPanel → File Manager) เหนือบรรทัด "That's all, stop editing"</li><li>กดบันทึกและทดสอบอีกครั้ง</li></ol></div>
+    <div id="wpRows">${wpRows}</div>
+    <div class="acts"><button class="btn" data-add="wp">+ เพิ่มเว็บ</button><button class="btn dark" data-save="wordpress">บันทึกและทดสอบ</button></div></div>
+
+  <div class="box" id="set-apps"><h3>4. เว็บแอป ${S.apps.length ? `<span class="tag good">${S.apps.length} แอป</span>` : '<span class="tag warn">ยังไม่เชื่อม</span>'}</h3>
+    <div class="help">ใส่ URL ของแต่ละแอป ระบบจะเช็กว่าเปิดได้ไหม ความเร็ว และวันหมดอายุ SSL ให้ทุก 5 นาที</div>
+    <div id="appRows">${appRows}</div>
+    <div class="acts"><button class="btn" data-add="app">+ เพิ่มเว็บแอป</button><button class="btn dark" data-save="apps">บันทึกและทดสอบ</button></div></div>
+
+  <div class="box" id="set-gmail"><h3>5. Gmail ${(data.setup && data.setup.mail) ? '<span class="tag good">มีอีเมลเข้ามาแล้ว</span>' : '<span class="tag warn">ยังไม่มีอีเมลเข้ามา</span>'}</h3>
+    <div class="help"><ol><li>กด "คัดลอกสคริปต์" (ใส่ URL และคีย์ให้แล้ว)</li><li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> → ลบโค้ดเดิม → วาง → กดบันทึก</li><li>เลือกฟังก์ชัน <code>setup</code> แล้วกด Run → อนุญาตสิทธิ์ Gmail</li><li>ใน Gmail ติดป้าย <b>งาน</b> ให้อีเมลที่อยากให้เป็นงาน (หรือรอระบบดึงอีเมลจาก Hostinger/Synology/ใบแจ้งหนี้ให้เอง)</li></ol></div>
+    <div class="acts"><button class="btn dark" data-save="script">คัดลอกสคริปต์</button></div></div>`;
+}
+
+function collectRows(kind) {
+  return [...document.querySelectorAll(`[data-row="${kind}"]`)].map((r) => {
+    const o = { id: r.dataset.id };
+    r.querySelectorAll('[data-f]').forEach((i) => { o[i.dataset.f] = i.value.trim(); });
+    return o;
+  });
+}
+async function saveSettings(what, btn) {
+  const map = { nas: () => ({ list: collectRows('nas').filter((x) => x.host) }), wordpress: () => ({ list: collectRows('wp').filter((x) => x.url) }), apps: () => ({ list: collectRows('app').filter((x) => x.url) }), telegram: () => ({ botToken: $('tgToken').value.trim(), dailyAt: $('tgDaily').value }), detect: () => ({}) };
+  if (what === 'tgtest') { $('tg').click(); return; }
+  if (what === 'script') {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะคัดลอกสคริปต์ที่ใส่คีย์ให้แล้ว'); return; }
+    try { const code = await (await fetch('api/settings/apps-script')).text(); await navigator.clipboard.writeText(code); toast('คัดลอกสคริปต์แล้ว ไปวางใน script.google.com ได้เลย'); } catch (e) { toast('คัดลอกไม่ได้: ' + e.message); }
+    return;
+  }
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกและทดสอบการเชื่อมต่อทันที'); return; }
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังบันทึกและทดสอบ…';
+  try {
+    const j = await api('api/settings/' + (what === 'detect' ? 'telegram/detect' : what), map[what]());
+    S = j.settings; if (j.state) data = { ...data, ...j.state };
+    if (data.setup) { data.setup.telegram = S.telegram.configured; data.setup.nas = S.nas.length; data.setup.wordpress = S.wordpress.length; data.setup.apps = S.apps.length; }
+    render(); renderSettings();
+    toast(what === 'detect' ? `เจอแชท ${j.chatName || j.chatId} แล้ว` : what === 'telegram' && j.botName ? `บันทึกแล้ว บอต @${j.botName} ขั้นต่อไปส่งข้อความหาบอตแล้วกด "ค้นหาแชท"` : 'บันทึกและทดสอบแล้ว ดูผลใต้แต่ละรายการ');
+    const box = $('set-' + (what === 'detect' ? 'telegram' : what)); if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; btn.textContent = label; }
+}
+document.addEventListener('click', (ev) => {
+  const sv = ev.target.closest('[data-save]'); if (sv) { saveSettings(sv.dataset.save, sv); return; }
+  const ad = ev.target.closest('[data-add]');
+  if (ad) {
+    const k = ad.dataset.add, box = $({ nas: 'nasRows', wp: 'wpRows', app: 'appRows' }[k]);
+    const tpl = box.firstElementChild ? box.firstElementChild.cloneNode(true) : null;
+    if (tpl) { tpl.dataset.id = ''; tpl.querySelectorAll('input').forEach((i) => { i.value = i.dataset.f === 'port' ? '5001' : i.dataset.f === 'username' ? 'opsdash' : ''; i.placeholder = i.dataset.f === 'password' ? '' : i.placeholder; }); const st = tpl.querySelector('.st'); if (st) st.innerHTML = ''; box.appendChild(tpl); tpl.querySelector('input').focus(); }
+    return;
+  }
+  const rm = ev.target.closest('[data-rm]'); if (rm) { rm.closest('.frow').remove(); toast('ลบแล้ว กดบันทึกเพื่อยืนยัน'); return; }
+  const cp = ev.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง')); return; }
+  const go = ev.target.closest('[data-goto]'); if (go) { setTimeout(() => { const b = $('set-' + go.dataset.goto); if (b) b.scrollIntoView({ block: 'start' }); }, 400); }
+});
 
 // ---------- การกระทำ ----------
 function toast(msg) {
@@ -630,8 +769,9 @@ function toast(msg) {
 }
 async function api(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ops-dashboard' }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || 'HTTP ' + r.status);
+  return j;
 }
 async function setTask(id, patch, msg) {
   if (demo) {
@@ -689,7 +829,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-due]');
   if (el && el.value) setTask(el.dataset.due, { due: el.value }, 'เปลี่ยนวันกำหนดเป็น ' + thShort(el.value));
 });
-$('q').addEventListener('input', () => { if (view === 'nas' || view === 'web' || view === 'orders') { location.hash = 'tasks'; } renderList(); });
+$('q').addEventListener('input', () => { if (['nas', 'web', 'orders', 'settings'].includes(view)) { location.hash = 'tasks'; } renderList(); });
 $('prevM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); });
 $('nextM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m, 1)).slice(0, 7); renderCal(); });
 $('newOrderBtn').addEventListener('click', () => openOrderDlg(null));
@@ -731,9 +871,10 @@ $('tg').addEventListener('click', async () => {
 
 function route() {
   const h = location.hash.slice(1);
-  view = ['overview', 'tasks', 'orders', 'nas', 'web', 'mail'].includes(h) ? h : 'overview';
+  view = ['overview', 'tasks', 'orders', 'nas', 'web', 'mail', 'settings'].includes(h) ? h : 'overview';
   filter = 'all'; open = null;
   if (data) render();
+  if (view === 'settings') loadSettings();
 }
 window.addEventListener('hashchange', route);
 
