@@ -72,6 +72,12 @@ const server = http.createServer(async (req, res) => {
     const list = Array.isArray(body.messages) ? body.messages.slice(0, 100) : [];
     return send(res, 200, { ok: true, added: collector.addMails(list) });
   }
+  // ไอคอนและ manifest ของแอปบนมือถือ เปิดได้โดยไม่ต้องล็อกอิน (มือถือโหลดไอคอนโดยไม่ส่งรหัสผ่าน)
+  const pub = { '/manifest.webmanifest': 'application/manifest+json', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
+  if (req.method === 'GET' && pub[req.url]) {
+    res.writeHead(200, { 'Content-Type': pub[req.url], 'Cache-Control': 'public, max-age=86400' });
+    return res.end(fs.readFileSync(path.join(PUBLIC, req.url.slice(1))));
+  }
   if (!authorized(req)) {
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ops Dashboard", charset="UTF-8"' });
     return res.end('ต้องเข้าสู่ระบบ');

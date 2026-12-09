@@ -1,0 +1,20 @@
+{
+  "name": "แดชบอร์ดงานเซิร์ฟเวอร์",
+  "short_name": "Ops",
+  "description": "งานที่ต้องทำ NAS เว็บไซต์ เว็บแอป และออร์เดอร์ซัพพลายเออร์ในที่เดียว",
+  "start_url": "/#overview",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2e4",
+  "theme_color": "#121212",
+  "lang": "th",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "งานที่ต้องทำ", "url": "/#tasks", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ออร์เดอร์", "url": "/#orders", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
