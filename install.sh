@@ -89,5 +89,8 @@ else
   tailscale status | head -5 || true
 fi
 
+# ให้วางคำสั่งใน Web console ของ Hostinger ได้โดยไม่มีตัวอักษรแปลกแทรก
+grep -qs 'enable-bracketed-paste' /root/.inputrc || echo 'set enable-bracketed-paste off' >> /root/.inputrc
+
 echo -e "\n\033[1m✓ ติดตั้งเสร็จ\033[0m ทดสอบการเชื่อมต่อทุกระบบ:"
 echo "   cd $DEST && sudo -u opsdash node check.js --telegram"

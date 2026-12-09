@@ -9,6 +9,7 @@ const { createStore } = require('./lib/store');
 const wordpress = require('./lib/wordpress');
 const { createSettings } = require('./lib/settings');
 const { zip } = require('./lib/zip');
+const { createUpdater } = require('./lib/updater');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -19,6 +20,8 @@ const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
 const collector = createCollector(config, store);
 const settings = createSettings(config, CONFIG_PATH);
+const DATA_DIR = path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
+const updater = createUpdater(__dirname, DATA_DIR, config.updateRepo || 'vanillalemongrasshouse/ops-dashboard');
 const PUBLIC = path.join(__dirname, 'public');
 const PHOTOS = path.join(path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json')), 'photos');
 
@@ -95,6 +98,10 @@ const server = http.createServer(async (req, res) => {
       try { if (!(await collector.sendTest())) throw new Error('ยังไม่ได้ตั้งค่า Telegram'); return send(res, 200, { ok: true }); } catch (e) { return send(res, 400, { ok: false, message: e.message }); }
     }
     if (url.pathname === '/api/settings' && req.method === 'GET') return send(res, 200, settings.view());
+    if (url.pathname === '/api/system/version' && req.method === 'GET') return send(res, 200, await updater.status());
+    if (url.pathname === '/api/system/update' && req.method === 'POST') {
+      try { return send(res, 200, await updater.update()); } catch (e) { return send(res, 500, { ok: false, message: e.message }); }
+    }
     if (url.pathname === '/api/settings/apps-script' && req.method === 'GET') {
       // สคริปต์ Gmail ที่ใส่ URL และคีย์ให้แล้ว คัดลอกไปวางใน Google Apps Script ได้ทันที
       const v = settings.view();

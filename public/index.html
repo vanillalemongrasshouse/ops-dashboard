@@ -730,7 +730,37 @@ function renderSettings() {
 
   <div class="box" id="set-gmail"><h3>5. Gmail ${(data.setup && data.setup.mail) ? '<span class="tag good">มีอีเมลเข้ามาแล้ว</span>' : '<span class="tag warn">ยังไม่มีอีเมลเข้ามา</span>'}</h3>
     <div class="help"><ol><li>กด "คัดลอกสคริปต์" (ใส่ URL และคีย์ให้แล้ว)</li><li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> → ลบโค้ดเดิม → วาง → กดบันทึก</li><li>เลือกฟังก์ชัน <code>setup</code> แล้วกด Run → อนุญาตสิทธิ์ Gmail</li><li>ใน Gmail ติดป้าย <b>งาน</b> ให้อีเมลที่อยากให้เป็นงาน (หรือรอระบบดึงอีเมลจาก Hostinger/Synology/ใบแจ้งหนี้ให้เอง)</li></ol></div>
-    <div class="acts"><button class="btn dark" data-save="script">คัดลอกสคริปต์</button></div></div>`;
+    <div class="acts"><button class="btn dark" data-save="script">คัดลอกสคริปต์</button></div></div>
+
+  <div class="box" id="set-update"><h3>6. อัปเดตแดชบอร์ด <span id="verTag"></span></h3>
+    <div class="help" id="verInfo">กำลังเช็กเวอร์ชัน…</div>
+    <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div></div>`;
+  loadVersion();
+}
+
+async function loadVersion() {
+  if (demo) { $('verInfo').textContent = 'ตัวอย่าง: ในระบบจริงจะบอกว่ามีเวอร์ชันใหม่หรือไม่ แล้วกดอัปเดตได้เลย'; return; }
+  try {
+    const v = await (await fetch('api/system/version')).json();
+    const d = (x) => x && x.date ? new Date(x.date).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    $('verTag').innerHTML = v.upToDate ? '<span class="tag good">ล่าสุดแล้ว</span>' : v.latest ? '<span class="tag warn">มีเวอร์ชันใหม่</span>' : '';
+    $('verInfo').innerHTML = v.error ? `<span class="bad-t">${esc(v.error)}</span>` : `${v.current ? `ตอนนี้: ${esc(v.current.sha.slice(0, 7))} ${esc(d(v.current))}<br>` : 'ตอนนี้: ไม่ทราบเวอร์ชัน<br>'}ล่าสุด: ${esc(v.latest.sha.slice(0, 7))} ${esc(d(v.latest))} · ${esc(v.latest.message)}`;
+  } catch (e) { $('verInfo').textContent = 'เช็กเวอร์ชันไม่ได้: ' + e.message; }
+}
+
+// อัปเดต: สั่งเซิร์ฟเวอร์ แล้วรอจนกลับมาออนไลน์ แล้วโหลดหน้าใหม่
+async function runUpdate(btn) {
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะอัปเดตและรีสตาร์ตเอง ประมาณ 10 วินาที'); return; }
+  if (!btn.classList.contains('red')) { btn.classList.add('red'); btn.textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
+  btn.disabled = true; btn.textContent = 'กำลังดาวน์โหลดเวอร์ชันใหม่…';
+  try { await api('api/system/update', {}); } catch (e) { toast('อัปเดตไม่สำเร็จ: ' + e.message); btn.disabled = false; btn.classList.remove('red'); btn.textContent = 'อัปเดตเป็นเวอร์ชันล่าสุด'; return; }
+  btn.textContent = 'กำลังรีสตาร์ต…';
+  await new Promise((r) => setTimeout(r, 3000));
+  for (let i = 0; i < 30; i++) {
+    try { const r = await fetch('api/status', { cache: 'no-store' }); if (r.ok) { toast('อัปเดตเสร็จแล้ว'); setTimeout(() => location.reload(), 800); return; } } catch (_) {}
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  toast('รีสตาร์ตนานผิดปกติ ลองรีเฟรชหน้าเองอีกครั้ง');
 }
 
 function collectRows(kind) {
@@ -743,6 +773,7 @@ function collectRows(kind) {
 async function saveSettings(what, btn) {
   const map = { nas: () => ({ list: collectRows('nas').filter((x) => x.host) }), wordpress: () => ({ list: collectRows('wp').filter((x) => x.url) }), apps: () => ({ list: collectRows('app').filter((x) => x.url) }), telegram: () => ({ botToken: $('tgToken').value.trim(), dailyAt: $('tgDaily').value }), detect: () => ({}) };
   if (what === 'tgtest') { $('tg').click(); return; }
+  if (what === 'update') { runUpdate(btn); return; }
   if (what === 'script') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะคัดลอกสคริปต์ที่ใส่คีย์ให้แล้ว'); return; }
     try { const code = await (await fetch('api/settings/apps-script')).text(); await navigator.clipboard.writeText(code); toast('คัดลอกสคริปต์แล้ว ไปวางใน script.google.com ได้เลย'); } catch (e) { toast('คัดลอกไม่ได้: ' + e.message); }
