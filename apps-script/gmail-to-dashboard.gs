@@ -29,6 +29,7 @@ function pushTasks() {
       from: m.getFrom(),
       subject: m.getSubject(),
       snippet: m.getPlainBody().slice(0, 500),
+      body: m.getPlainBody().slice(0, 6000),
       date: m.getDate().toISOString(),
       link: 'https://mail.google.com/mail/u/0/#inbox/' + th.getId(),
     };

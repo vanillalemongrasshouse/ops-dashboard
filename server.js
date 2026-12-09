@@ -93,7 +93,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
     if (url.pathname === '/api/status' && req.method === 'GET') {
       const v = settings.view();
-      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
+      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), summaryPersona: v.summaryPersona, setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
     }
     if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
     if (url.pathname === '/api/telegram/test' && req.method === 'POST') {
@@ -141,10 +141,11 @@ const server = http.createServer(async (req, res) => {
         else if (what === 'wordpress') settings.setWordpress(body.list);
         else if (what === 'apps') settings.setApps(body.list);
         else if (what === 'telegram') extra = await settings.setTelegram(body);
+        else if (what === 'summary') settings.setSummary(body);
         else if (what === 'telegram/detect') extra = await settings.detectChat();
         else return send(res, 404, { ok: false });
         // ตรวจทุกระบบใหม่ทันที เพื่อให้เห็นผลการเชื่อมต่อ
-        const state = what.startsWith('telegram') ? collector.get() : await collector.refresh();
+        const state = what.startsWith('telegram') || what === 'summary' ? collector.get() : await collector.refresh();
         return send(res, 200, { ok: true, ...extra, settings: settings.view(), state });
       } catch (e) {
         return send(res, 400, { ok: false, message: e.message });

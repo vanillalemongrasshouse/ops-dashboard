@@ -545,7 +545,7 @@ function taskHtml(t) {
   const why = t.dueAuto ? (t.source === 'email' ? 'ตั้งอัตโนมัติ (ไม่พบวันที่ในอีเมล)' : 'ตั้งอัตโนมัติตามความเร่งด่วน') : t.fromText || t.dueFromText ? 'อ่านจากข้อความในอีเมล' : 'ตั้งเอง';
   return `<div class="task"><button class="row" data-open="${esc(t.id)}" aria-expanded="${isOpen}"><span class="ico s-${k}">${svg(k)}</span><span><span class="tt">${esc(t.title)}</span><span class="tm" style="display:block"><span class="lv ${t.level}"></span>${esc(t.system)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></span>${dueChip(t)}</button>
   ${isOpen ? `<div class="more">${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.reopened ? '<p class="note">กดว่าเสร็จแล้ว แต่ระบบยังตรวจเจออยู่</p>' : ''}
-    <div class="acts">${act}<button class="btn" data-a="done" data-id="${esc(t.id)}">เสร็จแล้ว</button><button class="btn" data-a="snooze1" data-id="${esc(t.id)}">เลื่อน 1 วัน</button><button class="btn" data-a="snooze7" data-id="${esc(t.id)}">เลื่อน 7 วัน</button></div>
+    <div class="acts">${act}${t.source === 'email' ? `<button class="btn" data-a="sum" data-id="${esc(t.id)}" style="background:var(--b);color:var(--on);border-color:var(--b)">✦ สรุปด้วย Claude</button>` : ''}<button class="btn" data-a="done" data-id="${esc(t.id)}">เสร็จแล้ว</button><button class="btn" data-a="snooze1" data-id="${esc(t.id)}">เลื่อน 1 วัน</button><button class="btn" data-a="snooze7" data-id="${esc(t.id)}">เลื่อน 7 วัน</button></div>
     <div class="acts"><label class="auto" for="due-${esc(t.id)}">กำหนด</label><input type="date" id="due-${esc(t.id)}" data-due="${esc(t.id)}" value="${esc(t.due)}"><span class="auto">${why}</span></div>
     <div class="note" id="msg-${esc(t.id)}" role="status"></div></div>` : ''}</div>`;
 }
@@ -724,6 +724,22 @@ function renderSync() {
   if (jobs.some((j) => j.status && j.status.running) && !demo) { clearTimeout(window._syncPoll); window._syncPoll = setTimeout(() => load(false), 10000); }
 }
 
+const DEFAULT_PERSONA_DEMO = 'คุณคือเลขานุการผู้บริหารของ Lemongrass House ช่วยอ่านอีเมลด้านล่างแล้วสรุปเป็นภาษาไทย: สรุป 1 บรรทัด, สิ่งที่ต้องทำ, ข้อมูลสำคัญ, ความเร่งด่วน, ร่างคำตอบสั้นๆ';
+function summarize(id) {
+  const t = data.tasks.find((x) => x.id === id);
+  if (!t) return;
+  const persona = data.summaryPersona || DEFAULT_PERSONA_DEMO;
+  const head = `${persona}\n\n---\nหัวเรื่อง: ${t.title}\nจาก: ${t.from || t.system}\nวันที่: ${t.receivedAt ? new Date(t.receivedAt).toLocaleString('th-TH') : '-'}${t.action && t.action.url ? `\nลิงก์ Gmail: ${t.action.url}` : ''}\n\nเนื้อหา:\n`;
+  let body = String(t.body || t.detail || '');
+  // ลิงก์ยาวเกินไปเบราว์เซอร์จะตัด จึงจำกัดความยาว (สำเนาเต็มอยู่ในคลิปบอร์ด)
+  const full = head + body;
+  while (encodeURIComponent(head + body).length > 7000 && body.length > 200) body = body.slice(0, Math.floor(body.length * 0.85));
+  const short = head + body + (body.length < String(t.body || t.detail || '').length ? '\n…(ตัดเนื้อหาบางส่วน ถ้าต้องการฉบับเต็มให้เปิดจาก Gmail)' : '');
+  try { navigator.clipboard.writeText(full).catch(() => {}); } catch (_) {}
+  window.open('https://claude.ai/new?q=' + encodeURIComponent(short), '_blank', 'noopener');
+  toast('เปิด Claude แล้ว ถ้าข้อความไม่ขึ้น ให้กดวาง (คัดลอกไว้ให้แล้ว)');
+}
+
 function renderWeb() {
   if (!data.wordpress.length && !data.apps.length) { $('sites').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--mute);font-weight:400">ยังไม่ได้เพิ่มเว็บ <a class="btn dark" href="#settings" style="margin-left:8px">ไปตั้งค่า</a></td></tr>'; $('wp').innerHTML = ''; return; }
   $('sites').innerHTML = [...data.wordpress, ...data.apps].map((s) => {
@@ -745,7 +761,7 @@ function renderSetup() {
 }
 
 let S = null;
-const DEMO_SETTINGS = { publicUrl: 'https://72-62-73-227.sslip.io', telegram: { configured: false, hasToken: false, chatId: '', dailyAt: '08:00' }, nas: [], wordpress: [], apps: [], inbox: { url: 'https://72-62-73-227.sslip.io/api/inbox', key: '(สร้างให้อัตโนมัติ)' } };
+const DEMO_SETTINGS = { publicUrl: 'https://72-62-73-227.sslip.io', telegram: { configured: false, hasToken: false, chatId: '', dailyAt: '08:00' }, nas: [], wordpress: [], apps: [], summaryPersona: DEFAULT_PERSONA_DEMO, summaryIsDefault: true, inbox: { url: 'https://72-62-73-227.sslip.io/api/inbox', key: '(สร้างให้อัตโนมัติ)' } };
 async function loadSettings() {
   if (demo) { S = S || JSON.parse(JSON.stringify(DEMO_SETTINGS)); renderSettings(); return; }
   try { const r = await fetch('api/settings'); S = await r.json(); } catch (e) { $('settingsBody').innerHTML = `<div class="empty">โหลดไม่ได้: ${esc(e.message)}</div>`; return; }
@@ -792,7 +808,11 @@ function renderSettings() {
     <div class="help" id="verInfo">กำลังเช็กเวอร์ชัน…</div>
     <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div></div>
 
-  <div class="box" id="set-drivesync"><h3>7. ซิงก์ Google Drive → NAS <span id="dsTag"></span></h3><div id="dsBody" class="help">กำลังโหลด…</div></div>`;
+  <div class="box" id="set-drivesync"><h3>7. ซิงก์ Google Drive → NAS <span id="dsTag"></span></h3><div id="dsBody" class="help">กำลังโหลด…</div></div>
+  <div class="box" id="set-summary"><h3>8. สรุปอีเมลด้วย Claude ${S.summaryIsDefault === false ? '<span class="tag good">ปรับเองแล้ว</span>' : ''}</h3><div class="help">
+    <p style="margin:0 0 6px">ในหน้าอีเมล กดเปิดงาน แล้วกด <b>✦ สรุปด้วย Claude</b> ระบบจะเปิด Claude พร้อมคำสั่งด้านล่างและเนื้อหาอีเมลให้ ใช้แพ็กเกจ Claude ที่มีอยู่ ไม่มีค่าใช้จ่ายเพิ่ม</p>
+    <label style="display:grid;gap:4px">บทบาทและรูปแบบสรุป (แก้ได้)<textarea id="sumPersona" rows="11" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)">${esc(S.summaryPersona || '')}</textarea></label>
+    <div class="acts" style="margin-top:8px"><button class="btn dark" data-save="summary">บันทึก</button><button class="btn" data-save="summaryReset">คืนค่าเริ่มต้น</button></div></div></div>`;
   loadVersion();
   loadDriveSync();
 }
@@ -894,6 +914,11 @@ function collectRows(kind) {
 async function saveSettings(what, btn) {
   const map = { nas: () => ({ list: collectRows('nas').filter((x) => x.host) }), wordpress: () => ({ list: collectRows('wp').filter((x) => x.url) }), apps: () => ({ list: collectRows('app').filter((x) => x.url) }), telegram: () => ({ botToken: $('tgToken').value.trim(), dailyAt: $('tgDaily').value }), detect: () => ({}) };
   if (what === 'tgtest') { $('tg').click(); return; }
+  if (what === 'summary' || what === 'summaryReset') {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
+    try { const j = await api('api/settings/summary', { persona: what === 'summary' ? $('sumPersona').value : '' }); S = j.settings; data.summaryPersona = S.summaryPersona; renderSettings(); loadDriveSync(); toast(what === 'summary' ? 'บันทึกแล้ว' : 'คืนค่าเริ่มต้นแล้ว'); } catch (e) { toast('ไม่สำเร็จ: ' + e.message); }
+    return;
+  }
   if (what === 'update') { runUpdate(btn); return; }
   if (what === 'dsGoogle' || what === 'dsJobs') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
@@ -989,6 +1014,7 @@ document.addEventListener('click', async (ev) => {
   const a = ev.target.closest('[data-a]');
   if (!a) return;
   const id = a.dataset.id;
+  if (a.dataset.a === 'sum') { summarize(id); return; }
   if (a.dataset.a === 'done') setTask(id, { done: true }, 'ย้ายไปงานที่เสร็จแล้ว');
   if (a.dataset.a === 'snooze1') setTask(id, { snoozeDays: 1 }, 'เลื่อนไปพรุ่งนี้');
   if (a.dataset.a === 'snooze7') setTask(id, { snoozeDays: 7 }, 'เลื่อนไป 7 วัน');
