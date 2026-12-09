@@ -93,7 +93,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
     if (url.pathname === '/api/status' && req.method === 'GET') {
       const v = settings.view();
-      return send(res, 200, { ...collector.get(), setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
+      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
     }
     if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
     if (url.pathname === '/api/telegram/test' && req.method === 'POST') {
