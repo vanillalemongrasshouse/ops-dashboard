@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Ops Dashboard Connector
  * Description: ส่งสถานะอัปเดต WordPress ปลั๊กอิน และธีม ให้ Ops Dashboard และรับคำสั่งอัปเดตจากแดชบอร์ด
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  *
  * ตั้งคีย์: wp-admin → Settings → Ops Dashboard (วางคีย์จากแดชบอร์ด)
@@ -28,6 +28,15 @@ function opsdash_authorized( WP_REST_Request $req ) {
 	$given = (string) $req->get_header( 'x-opsdash-key' );
 	return hash_equals( $key, $given ) ? true : new WP_Error( 'opsdash_forbidden', 'คีย์ไม่ถูกต้อง', array( 'status' => 401 ) );
 }
+
+// ลิงก์ "ใส่คีย์" ในหน้า Plugins
+add_filter(
+	'plugin_action_links_' . plugin_basename( __FILE__ ),
+	function ( $links ) {
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=opsdash' ) ) . '">ใส่คีย์</a>' );
+		return $links;
+	}
+);
 
 // หน้าตั้งค่าใน wp-admin: วางคีย์จากแดชบอร์ด ไม่ต้องแก้ไฟล์
 add_action(
