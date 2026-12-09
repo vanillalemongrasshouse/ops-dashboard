@@ -863,6 +863,8 @@ $('themeBtn').addEventListener('click', () => {
   try { if (next === 'auto') localStorage.removeItem('opsdash-theme'); else localStorage.setItem('opsdash-theme', next); } catch (_) {}
   applyTheme(next);
   toast(THEME_NAME[next]);
+  // Chrome บนมือถือตัดสินใจเรื่องปรับสีมืดเองตอนโหลดหน้า จึงโหลดใหม่ให้มีผลทันที
+  setTimeout(() => location.reload(), 600);
 });
 $('newOrderBtn').addEventListener('click', () => openOrderDlg(null));
 $('orderForm').addEventListener('submit', async (ev) => {
