@@ -106,7 +106,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       try {
         const what = url.pathname.slice(15);
-        if (what === 'google') driveSync.setGoogle(body.token);
+        if (what === 'google') driveSync.setGoogle(body.token, body.clientId, body.clientSecret);
         else if (what === 'jobs') driveSync.setJobs(body.list);
         else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId }) });
         else if (what === 'run') driveSync.runNow(body.id);

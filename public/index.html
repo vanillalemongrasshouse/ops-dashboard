@@ -775,6 +775,13 @@ function renderDriveSync() {
     <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive"</code> แล้วกด Enter → เบราว์เซอร์จะเปิดขึ้น → เลือกบัญชี Google ที่เห็นโฟลเดอร์นั้น → กดอนุญาต</li>
     <li>กลับมาที่หน้าต่างสีดำ คัดลอกข้อความระหว่าง <code>---&gt;</code> กับ <code>&lt;---End paste</code> (ขึ้นต้นด้วย <code>{"access_token"</code>) มาวางด้านล่าง</li></ol>
     <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'เชื่อมแล้ว (วางใหม่เพื่อเปลี่ยนบัญชี)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
+    <details style="margin:6px 0 4px"><summary style="cursor:pointer">ขึ้น "rate_limit_exceeded" / ใช้ Client ID ของตัวเอง${g.ownClient ? ' <span class="tag good">ใช้อยู่</span>' : ''}</summary>
+    <ol><li>เปิด <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> → สร้างโปรเจกต์ชื่ออะไรก็ได้</li>
+    <li>เปิดใช้ <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → กด Enable</li>
+    <li><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → Get started → ตั้งชื่อแอป, เลือก <b>External</b> → Create แล้วไปที่ <b>Audience</b> → กด <b>Publish app</b></li>
+    <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clients</a> → Create client → ประเภท <b>Desktop app</b> → Create → คัดลอก Client ID และ Client secret มาใส่ด้านล่าง</li>
+    <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive" "Client ID" "Client secret"</code> (หรือใช้ไฟล์ connect-google-drive.bat ซึ่งจะถามให้วาง) → ถ้า Google ขึ้นว่า "แอปยังไม่ได้รับการยืนยัน" กด ขั้นสูง → ไปที่แอป → อนุญาต</li></ol>
+    <div class="fone">${inp('dsCid', 'Client ID', '', 'autocomplete="off" placeholder="....apps.googleusercontent.com"')}${inp('dsCsec', 'Client secret', '', `type="password" autocomplete="off" placeholder="${g.ownClient ? '•••••• (ใส่ใหม่ถ้าเปลี่ยน)' : 'GOCSPX-...'}"`)}</div></details>
     <div class="acts" style="margin-bottom:14px"><button class="btn dark" data-save="dsGoogle">เชื่อมบัญชี Google</button></div>
     <b>ขั้นที่ 2: เปิด SFTP ที่ NAS</b>
     <ol><li>DSM → <b>Control Panel</b> → <b>File Services</b> → แท็บ <b>FTP</b> → ติ๊ก <b>Enable SFTP service</b> (พอร์ต 22) → Apply</li>
@@ -834,7 +841,7 @@ async function saveSettings(what, btn) {
   if (what === 'update') { runUpdate(btn); return; }
   if (what === 'dsGoogle' || what === 'dsJobs') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
-    const body = what === 'dsGoogle' ? { token: $('dsToken').value } : { list: collectRows('ds') };
+    const body = what === 'dsGoogle' ? { token: $('dsToken').value, clientId: ($('dsCid') || {}).value || '', clientSecret: ($('dsCsec') || {}).value || '' } : { list: collectRows('ds') };
     btn.disabled = true;
     try { const j = await api('api/drivesync/' + (what === 'dsGoogle' ? 'google' : 'jobs'), body); DS = j.drivesync; renderDriveSync(); toast(what === 'dsGoogle' ? 'เชื่อมบัญชี Google แล้ว' : 'บันทึกงานซิงก์แล้ว ระบบจะเริ่มซิงก์ภายใน 1 นาที'); }
     catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; }
