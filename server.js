@@ -10,6 +10,7 @@ const wordpress = require('./lib/wordpress');
 const { createSettings } = require('./lib/settings');
 const { zip } = require('./lib/zip');
 const { createUpdater } = require('./lib/updater');
+const { createDriveSync } = require('./lib/drivesync');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -18,9 +19,10 @@ if (!fs.existsSync(CONFIG_PATH)) {
 }
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
-const collector = createCollector(config, store);
-const settings = createSettings(config, CONFIG_PATH);
 const DATA_DIR = path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
+const settings = createSettings(config, CONFIG_PATH);
+const driveSync = createDriveSync(config, DATA_DIR, () => settings.save());
+const collector = createCollector(config, store, { extraTasks: () => driveSync.tasks() });
 const updater = createUpdater(__dirname, DATA_DIR, config.updateRepo || 'vanillalemongrasshouse/ops-dashboard');
 const PUBLIC = path.join(__dirname, 'public');
 const PHOTOS = path.join(path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json')), 'photos');
@@ -99,6 +101,21 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/settings' && req.method === 'GET') return send(res, 200, settings.view());
     if (url.pathname === '/api/system/version' && req.method === 'GET') return send(res, 200, await updater.status());
+    if (url.pathname === '/api/drivesync' && req.method === 'GET') return send(res, 200, driveSync.view());
+    if (url.pathname.startsWith('/api/drivesync/') && req.method === 'POST') {
+      const body = await readBody(req);
+      try {
+        const what = url.pathname.slice(15);
+        if (what === 'google') driveSync.setGoogle(body.token);
+        else if (what === 'jobs') driveSync.setJobs(body.list);
+        else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId }) });
+        else if (what === 'run') driveSync.runNow(body.id);
+        else return send(res, 404, { ok: false });
+        return send(res, 200, { ok: true, drivesync: driveSync.view() });
+      } catch (e) {
+        return send(res, 400, { ok: false, message: e.message });
+      }
+    }
     if (url.pathname === '/api/system/update' && req.method === 'POST') {
       try { return send(res, 200, await updater.update()); } catch (e) { return send(res, 500, { ok: false, message: e.message }); }
     }
@@ -186,4 +203,4 @@ server.listen(PORT, HOST, () => console.log(`Ops Dashboard พร้อมใช
 const everyMs = Math.max(1, Number(config.intervalMinutes || 5)) * 60000;
 collector.refresh().catch((e) => console.error('refresh:', e.message));
 setInterval(() => collector.refresh().catch((e) => console.error('refresh:', e.message)), everyMs);
-setInterval(() => collector.tickDaily(), 60000);
+setInterval(() => { collector.tickDaily(); driveSync.tick(); }, 60000);

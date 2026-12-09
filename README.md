@@ -228,3 +228,12 @@ sudo certbot --nginx -d ops.yourdomain.com
 | NAS: certificate error | ใส่ `"insecureTLS": true` (ปลอดภัยเพราะวิ่งใน Tailscale) |
 | WordPress: ยังไม่ได้ติดตั้งปลั๊กอิน | ปลั๊กอินยังไม่ได้เปิดใช้ หรือ REST API ถูกปลั๊กอินความปลอดภัยบล็อก |
 | WordPress: อัปเดตไม่สำเร็จ เขียนไฟล์ไม่ได้ | สิทธิ์ไฟล์บนโฮสต์ ให้อัปเดตใน wp-admin แทน |
+
+## ซิงก์ Google Drive → NAS (รวมโฟลเดอร์ที่ "แชร์กับฉัน")
+
+หน้าตั้งค่า หัวข้อ **7** ใช้ rclone บน VPS ดึงไฟล์จากโฟลเดอร์ Google Drive แล้วส่งเข้า NAS ผ่าน SFTP บน Tailscale ตามรอบเวลา (ค่าเริ่มต้นทุก 1 ชั่วโมง)
+
+- ใช้ `rclone copy`: ไฟล์ใน NAS ไม่ถูกลบแม้ต้นทางลบ, Google Docs/Sheets/Slides แปลงเป็น docx/xlsx/pptx
+- แดชบอร์ดติดตั้ง rclone เองที่ `data/bin/rclone` (ไม่ต้องใช้ root)
+- ต้องทำเอง: (1) บนคอมรัน `rclone authorize "drive"` แล้ววาง token ในหน้าตั้งค่า (2) เปิด SFTP ใน DSM และให้ opsdash มีสิทธิ์เขียนโฟลเดอร์ปลายทาง
+- ซิงก์ล้มเหลวหรือไม่สำเร็จนานเกินไป จะขึ้นเป็นงานและเตือนเข้า Telegram

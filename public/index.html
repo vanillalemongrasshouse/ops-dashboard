@@ -734,8 +734,66 @@ function renderSettings() {
 
   <div class="box" id="set-update"><h3>6. อัปเดตแดชบอร์ด <span id="verTag"></span></h3>
     <div class="help" id="verInfo">กำลังเช็กเวอร์ชัน…</div>
-    <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div></div>`;
+    <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div></div>
+
+  <div class="box" id="set-drivesync"><h3>7. ซิงก์ Google Drive → NAS <span id="dsTag"></span></h3><div id="dsBody" class="help">กำลังโหลด…</div></div>`;
   loadVersion();
+  loadDriveSync();
+}
+
+// ---------- ซิงก์ Google Drive → NAS ----------
+let DS = null;
+async function loadDriveSync() {
+  if (demo) { DS = DS || { google: { connected: false }, jobs: [] }; renderDriveSync(); return; }
+  try { DS = await (await fetch('api/drivesync')).json(); } catch (e) { $('dsBody').textContent = 'โหลดไม่ได้: ' + e.message; return; }
+  renderDriveSync();
+}
+const dsWhen = (t) => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+function dsStatus(j) {
+  const st = j.status;
+  if (!st) return '<span class="auto">ยังไม่เคยซิงก์</span>';
+  if (st.running) return '<span class="ok-t">⏳ กำลังซิงก์… (เริ่ม ' + esc(dsWhen(st.startedAt)) + ')</span>';
+  return st.ok ? `<span class="ok-t">✓ ซิงก์สำเร็จ ${esc(dsWhen(st.finishedAt))} · ไฟล์ใหม่ ${st.copied || 0} ไฟล์${st.errors ? ` · ข้ามไป ${st.errors}` : ''} · รวมทั้งหมด ${st.totalCopied || 0} ไฟล์</span>` : `<span class="bad-t">✗ ${esc(st.error || 'ล้มเหลว')} (${esc(dsWhen(st.finishedAt))})</span>`;
+}
+function renderDriveSync() {
+  if (!DS || !$('dsBody')) return;
+  const g = DS.google;
+  $('dsTag').innerHTML = g.connected && DS.jobs.length ? `<span class="tag good">${DS.jobs.length} งาน</span>` : '<span class="tag warn">ยังไม่ตั้ง</span>';
+  const nasOpts = (sel) => (S ? S.nas : []).map((n) => `<option value="${esc(n.id)}" ${n.id === sel ? 'selected' : ''}>${esc(n.name)}</option>`).join('');
+  const rows = (DS.jobs.length ? DS.jobs : [{ id: '', name: 'Drive งานลูกค้า', folderUrl: '', nasId: S && S.nas[0] ? S.nas[0].id : '', dest: '', intervalMin: 60 }]).map((j) => `<div class="frow" data-row="ds" data-id="${esc(j.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>
+    <label>ชื่องาน<input data-f="name" value="${esc(j.name)}"></label>
+    <label>ลิงก์โฟลเดอร์ Google Drive<input data-f="folder" value="${esc(j.folderUrl)}" inputmode="url" autocapitalize="off" placeholder="https://drive.google.com/drive/folders/..."></label>
+    <label>NAS ปลายทาง<select data-f="nasId" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${nasOpts(j.nasId)}</select></label>
+    <label>โฟลเดอร์ใน NAS<input data-f="dest" value="${esc(j.dest)}" autocapitalize="off" placeholder="/ชื่อโฟลเดอร์แชร์/โฟลเดอร์ย่อย"></label>
+    <label>ซิงก์ทุก<select data-f="intervalMin" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${[[15, '15 นาที'], [30, '30 นาที'], [60, '1 ชั่วโมง'], [180, '3 ชั่วโมง'], [720, '12 ชั่วโมง'], [1440, 'วันละครั้ง']].map(([v, w]) => `<option value="${v}" ${+j.intervalMin === v ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+    <div class="st">${j.id ? dsStatus(j) : ''}<div class="acts" style="margin-top:6px"><button class="btn" data-dstest>ทดสอบการเชื่อมต่อ</button>${j.id ? `<button class="btn" data-dsrun="${esc(j.id)}">ซิงก์ตอนนี้</button>` : ''}</div><div class="note" data-dsout></div></div></div>`).join('');
+  $('dsBody').innerHTML = `
+    <p style="margin:0 0 6px">ดึงไฟล์จากโฟลเดอร์ Google Drive (รวมโฟลเดอร์ที่ <b>แชร์กับฉัน</b>) ลงโฟลเดอร์ใน NAS ตามรอบเวลา ไฟล์ใน NAS จะไม่ถูกลบแม้ต้นทางลบ ส่วน Google Docs/Sheets จะแปลงเป็น Word/Excel ให้</p>
+    <b>ขั้นที่ 1: เชื่อมบัญชี Google</b> ${g.connected ? `<span class="tag good">เชื่อมแล้ว ${esc(dsWhen(g.connectedAt))}</span>` : '<span class="tag warn">ยังไม่เชื่อม</span>'}
+    <ol><li>บนคอม Windows ดาวน์โหลด <a href="https://downloads.rclone.org/rclone-current-windows-amd64.zip" target="_blank" rel="noopener">rclone สำหรับ Windows</a> แล้วแตกไฟล์ zip</li>
+    <li>เปิดโฟลเดอร์ที่แตกออกมา (ที่มีไฟล์ rclone.exe) คลิกช่องที่อยู่ด้านบน พิมพ์ <code>cmd</code> แล้วกด Enter</li>
+    <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive"</code> แล้วกด Enter → เบราว์เซอร์จะเปิดขึ้น → เลือกบัญชี Google ที่เห็นโฟลเดอร์นั้น → กดอนุญาต</li>
+    <li>กลับมาที่หน้าต่างสีดำ คัดลอกข้อความระหว่าง <code>---&gt;</code> กับ <code>&lt;---End paste</code> (ขึ้นต้นด้วย <code>{"access_token"</code>) มาวางด้านล่าง</li></ol>
+    <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'เชื่อมแล้ว (วางใหม่เพื่อเปลี่ยนบัญชี)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
+    <div class="acts" style="margin-bottom:14px"><button class="btn dark" data-save="dsGoogle">เชื่อมบัญชี Google</button></div>
+    <b>ขั้นที่ 2: เปิด SFTP ที่ NAS</b>
+    <ol><li>DSM → <b>Control Panel</b> → <b>File Services</b> → แท็บ <b>FTP</b> → ติ๊ก <b>Enable SFTP service</b> (พอร์ต 22) → Apply</li>
+    <li>ให้บัญชี <code>opsdash</code> มีสิทธิ์อ่าน/เขียนโฟลเดอร์แชร์ปลายทาง (Control Panel → Shared Folder → แก้ไข → Permissions)</li></ol>
+    <b>ขั้นที่ 3: ตั้งงานซิงก์</b> <span class="auto">กด "ทดสอบการเชื่อมต่อ" ระบบจะแสดงไฟล์ในโฟลเดอร์ Drive และรายชื่อโฟลเดอร์แชร์ใน NAS ให้เลือก</span>
+    <div id="dsRows" style="margin-top:8px">${rows}</div>
+    <div class="acts"><button class="btn" data-add="ds">+ เพิ่มงานซิงก์</button><button class="btn dark" data-save="dsJobs">บันทึกงานซิงก์</button></div>`;
+}
+async function dsTest(btn) {
+  const row = btn.closest('[data-row="ds"]'), out = row.querySelector('[data-dsout]');
+  const v = (f) => row.querySelector(`[data-f="${f}"]`).value.trim();
+  if (demo) { out.textContent = 'ตัวอย่าง: ในระบบจริงจะแสดงไฟล์ในโฟลเดอร์ Drive และโฟลเดอร์ใน NAS'; return; }
+  btn.disabled = true; out.textContent = 'กำลังทดสอบ… (ครั้งแรกจะติดตั้ง rclone ให้ อาจใช้เวลา 30 วินาที)';
+  try {
+    const { result } = await api('api/drivesync/test', { folder: v('folder'), nasId: v('nasId') });
+    const d = result.drive, n = result.nas;
+    out.innerHTML = `${d ? (d.ok ? `<span class="ok-t">✓ Google Drive: เห็นโฟลเดอร์แล้ว ${d.items.length ? '· ' + esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '') : '(โฟลเดอร์ว่าง)'}</span>` : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
+  } catch (e) { out.innerHTML = `<span class="bad-t">✗ ${esc(e.message)}</span>`; }
+  btn.disabled = false;
 }
 
 async function loadVersion() {
@@ -766,7 +824,7 @@ async function runUpdate(btn) {
 function collectRows(kind) {
   return [...document.querySelectorAll(`[data-row="${kind}"]`)].map((r) => {
     const o = { id: r.dataset.id };
-    r.querySelectorAll('[data-f]').forEach((i) => { o[i.dataset.f] = i.value.trim(); });
+    r.querySelectorAll('[data-f]').forEach((i) => { o[i.dataset.f] = String(i.value).trim(); });
     return o;
   });
 }
@@ -774,6 +832,14 @@ async function saveSettings(what, btn) {
   const map = { nas: () => ({ list: collectRows('nas').filter((x) => x.host) }), wordpress: () => ({ list: collectRows('wp').filter((x) => x.url) }), apps: () => ({ list: collectRows('app').filter((x) => x.url) }), telegram: () => ({ botToken: $('tgToken').value.trim(), dailyAt: $('tgDaily').value }), detect: () => ({}) };
   if (what === 'tgtest') { $('tg').click(); return; }
   if (what === 'update') { runUpdate(btn); return; }
+  if (what === 'dsGoogle' || what === 'dsJobs') {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
+    const body = what === 'dsGoogle' ? { token: $('dsToken').value } : { list: collectRows('ds') };
+    btn.disabled = true;
+    try { const j = await api('api/drivesync/' + (what === 'dsGoogle' ? 'google' : 'jobs'), body); DS = j.drivesync; renderDriveSync(); toast(what === 'dsGoogle' ? 'เชื่อมบัญชี Google แล้ว' : 'บันทึกงานซิงก์แล้ว ระบบจะเริ่มซิงก์ภายใน 1 นาที'); }
+    catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; }
+    return;
+  }
   if (what === 'script') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะคัดลอกสคริปต์ที่ใส่คีย์ให้แล้ว'); return; }
     try { const code = await (await fetch('api/settings/apps-script')).text(); await navigator.clipboard.writeText(code); toast('คัดลอกสคริปต์แล้ว ไปวางใน script.google.com ได้เลย'); } catch (e) { toast('คัดลอกไม่ได้: ' + e.message); }
@@ -794,11 +860,15 @@ document.addEventListener('click', (ev) => {
   const sv = ev.target.closest('[data-save]'); if (sv) { saveSettings(sv.dataset.save, sv); return; }
   const ad = ev.target.closest('[data-add]');
   if (ad) {
-    const k = ad.dataset.add, box = $({ nas: 'nasRows', wp: 'wpRows', app: 'appRows' }[k]);
+    const k = ad.dataset.add, box = $({ nas: 'nasRows', wp: 'wpRows', app: 'appRows', ds: 'dsRows' }[k]);
     const tpl = box.firstElementChild ? box.firstElementChild.cloneNode(true) : null;
     if (tpl) { tpl.dataset.id = ''; tpl.querySelectorAll('input').forEach((i) => { i.value = i.dataset.f === 'port' ? '5001' : i.dataset.f === 'username' ? 'opsdash' : ''; i.placeholder = i.dataset.f === 'password' ? '' : i.placeholder; }); const st = tpl.querySelector('.st'); if (st) st.innerHTML = ''; box.appendChild(tpl); tpl.querySelector('input').focus(); }
     return;
   }
+  const dt = ev.target.closest('[data-dstest]'); if (dt) { dsTest(dt); return; }
+  const dp = ev.target.closest('[data-dspick]'); if (dp) { const inp = dp.closest('[data-row="ds"]').querySelector('[data-f="dest"]'); inp.value = dp.dataset.dspick + '/'; inp.focus(); return; }
+  const dr = ev.target.closest('[data-dsrun]');
+  if (dr) { if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเริ่มซิงก์ทันที'); return; } api('api/drivesync/run', { id: dr.dataset.dsrun }).then((j) => { DS = j.drivesync; renderDriveSync(); toast('เริ่มซิงก์แล้ว ดูสถานะได้ในหัวข้อนี้'); setTimeout(loadDriveSync, 15000); }, (e) => toast('ไม่สำเร็จ: ' + e.message)); return; }
   const rm = ev.target.closest('[data-rm]'); if (rm) { rm.closest('.frow').remove(); toast('ลบแล้ว กดบันทึกเพื่อยืนยัน'); return; }
   const cp = ev.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง')); return; }
   const go = ev.target.closest('[data-goto]'); if (go) { setTimeout(() => { const b = $('set-' + go.dataset.goto); if (b) b.scrollIntoView({ block: 'start' }); }, 400); }
@@ -951,7 +1021,7 @@ async function load(force) {
     if (force) toast('ตรวจครบทุกระบบแล้ว');
     if (!data.updatedAt) setTimeout(() => load(false), 4000);
   } catch (_) {
-    if (!data || demo) { demo = true; data = demoData(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); $('demo').hidden = false; }
+    if (!data || demo) { demo = true; data = demoData(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); $('demo').hidden = false; if (view === 'settings') setTimeout(loadSettings, 0); }
   }
   render();
 }
