@@ -5,19 +5,66 @@
  * Version: 1.0.0
  * Requires PHP: 7.4
  *
- * ตั้งคีย์ใน wp-config.php:  define( 'OPSDASH_KEY', 'คีย์ยาวๆ อย่างน้อย 32 ตัวอักษร' );
+ * ตั้งคีย์: wp-admin → Settings → Ops Dashboard (วางคีย์จากแดชบอร์ด)
+ * หรือใน wp-config.php:  define( 'OPSDASH_KEY', 'คีย์ยาวๆ อย่างน้อย 32 ตัวอักษร' );
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+function opsdash_key() {
+	if ( defined( 'OPSDASH_KEY' ) ) {
+		return (string) OPSDASH_KEY;
+	}
+	return (string) get_option( 'opsdash_key', '' );
+}
+
 function opsdash_authorized( WP_REST_Request $req ) {
-	if ( ! defined( 'OPSDASH_KEY' ) || strlen( OPSDASH_KEY ) < 32 ) {
-		return new WP_Error( 'opsdash_no_key', 'ยังไม่ได้ตั้ง OPSDASH_KEY ใน wp-config.php (อย่างน้อย 32 ตัวอักษร)', array( 'status' => 403 ) );
+	$key = opsdash_key();
+	if ( strlen( $key ) < 32 ) {
+		return new WP_Error( 'opsdash_no_key', 'ยังไม่ได้ใส่คีย์: wp-admin → Settings → Ops Dashboard', array( 'status' => 403 ) );
 	}
 	$given = (string) $req->get_header( 'x-opsdash-key' );
-	return hash_equals( OPSDASH_KEY, $given ) ? true : new WP_Error( 'opsdash_forbidden', 'คีย์ไม่ถูกต้อง', array( 'status' => 401 ) );
+	return hash_equals( $key, $given ) ? true : new WP_Error( 'opsdash_forbidden', 'คีย์ไม่ถูกต้อง', array( 'status' => 401 ) );
+}
+
+// หน้าตั้งค่าใน wp-admin: วางคีย์จากแดชบอร์ด ไม่ต้องแก้ไฟล์
+add_action(
+	'admin_menu',
+	function () {
+		add_options_page( 'Ops Dashboard', 'Ops Dashboard', 'manage_options', 'opsdash', 'opsdash_settings_page' );
+	}
+);
+
+function opsdash_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$msg = '';
+	if ( isset( $_POST['opsdash_key'] ) && check_admin_referer( 'opsdash_save' ) ) {
+		$key = preg_replace( '/[^a-f0-9]/', '', strtolower( wp_unslash( $_POST['opsdash_key'] ) ) );
+		if ( strlen( $key ) >= 32 ) {
+			update_option( 'opsdash_key', $key, false );
+			$msg = '<div class="notice notice-success"><p>บันทึกคีย์แล้ว กลับไปกด "บันทึกและทดสอบ" ในแดชบอร์ด</p></div>';
+		} else {
+			$msg = '<div class="notice notice-error"><p>คีย์สั้นเกินไป ให้คัดลอกคีย์จากแดชบอร์ดมาทั้งหมด</p></div>';
+		}
+	}
+	$has      = strlen( opsdash_key() ) >= 32;
+	$from_cfg = defined( 'OPSDASH_KEY' );
+	echo '<div class="wrap"><h1>Ops Dashboard</h1>' . $msg; // phpcs:ignore
+	echo '<p>สถานะ: ' . ( $has ? '<strong style="color:#008a20">ใส่คีย์แล้ว</strong>' : '<strong style="color:#d63638">ยังไม่ได้ใส่คีย์</strong>' ) . '</p>';
+	if ( $from_cfg ) {
+		echo '<p>คีย์ถูกตั้งไว้ใน wp-config.php แล้ว ไม่ต้องใส่ที่นี่</p></div>';
+		return;
+	}
+	echo '<form method="post">';
+	wp_nonce_field( 'opsdash_save' );
+	echo '<p><label for="opsdash_key">คีย์จากแดชบอร์ด (รูปเฟือง → WordPress → คัดลอกคีย์)</label><br>';
+	echo '<input type="password" id="opsdash_key" name="opsdash_key" class="regular-text" autocomplete="off" placeholder="' . ( $has ? 'ใส่แล้ว (วางใหม่เพื่อเปลี่ยน)' : 'วางคีย์ 64 ตัวอักษร' ) . '"></p>';
+	submit_button( 'บันทึกคีย์' );
+	echo '</form></div>';
 }
 
 function opsdash_load_admin() {
