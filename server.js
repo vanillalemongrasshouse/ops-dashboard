@@ -84,7 +84,7 @@ const server = http.createServer(async (req, res) => {
     return res.end(fs.readFileSync(path.join(PUBLIC, req.url.slice(1))));
   }
   if (!authorized(req)) {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ops Dashboard", charset="UTF-8"' });
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Ops Dashboard", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('ต้องเข้าสู่ระบบ');
   }
   const url = new URL(req.url, 'http://localhost');
