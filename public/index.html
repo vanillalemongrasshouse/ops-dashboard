@@ -798,7 +798,7 @@ async function dsTest(btn) {
   try {
     const { result } = await api('api/drivesync/test', { folder: v('folder'), nasId: v('nasId') });
     const d = result.drive, n = result.nas;
-    out.innerHTML = `${d ? (d.ok ? `<span class="ok-t">✓ Google Drive: เห็นโฟลเดอร์แล้ว ${d.items.length ? '· ' + esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '') : '(โฟลเดอร์ว่าง)'}</span>` : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
+    out.innerHTML = `${d ? (d.ok ? (d.items.length ? `<span class="ok-t">✓ Google Drive: เห็นโฟลเดอร์แล้ว · ${esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '')}</span>` : `<span class="bad-t">✗ Google Drive: ไม่เห็นไฟล์เลย — บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้ (หรือโฟลเดอร์ว่างจริง)</span>`) : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
   } catch (e) { out.innerHTML = `<span class="bad-t">✗ ${esc(e.message)}</span>`; }
   btn.disabled = false;
 }
