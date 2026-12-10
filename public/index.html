@@ -868,7 +868,7 @@ function renderDriveSync() {
       ${g.ownClient ? `<button class="btn dark big" data-oauth="start">+ เพิ่มบัญชี Google</button>` : `<div class="ostep">
         <p><b>ตั้งค่าครั้งเดียวก่อนเพิ่มบัญชี</b> (ทำบนมือถือได้)</p>
         <p>1. กดปุ่มด้านล่าง → หน้า Google Cloud จะเปิด (บัญชี vanillalemongrasshouse) → แตะไอคอน <b>ⓘ</b> มุมขวาบนถ้าไม่เห็นข้อมูล → เลื่อนหา <b>Client secrets</b> → กด <b>Add secret</b> → กดคัดลอกข้อความที่ขึ้นต้นด้วย <code>GOCSPX-</code></p>
-        <a class="btn big" href="https://console.cloud.google.com/auth/clients/${esc(g.clientId || '')}?project=ops-dashboard-drive-517216" target="_blank" rel="noopener">เปิดหน้า Google Cloud</a>
+        <a class="btn big" href="https://console.cloud.google.com/auth/clients/${esc(g.clientId || '')}?project=ops-dashboard-drive-517216&authuser=vanillalemongrasshouse@gmail.com" target="_blank" rel="noopener">เปิดหน้า Google Cloud</a>
         <p>2. กลับมาวางที่นี่ แล้วกดบันทึก</p>
         <input id="dsCsec1" type="password" autocomplete="off" placeholder="GOCSPX-...">
         <button class="btn dark big" data-save="dsClient">บันทึก</button></div>`}
