@@ -111,6 +111,8 @@ const server = http.createServer(async (req, res) => {
         else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId, account: body.account }) });
         else if (what === 'run') driveSync.runNow(body.id);
         else if (what === 'account/remove') driveSync.removeAccount(body.id);
+        else if (what === 'oauth/start') return send(res, 200, { ok: true, ...driveSync.oauthStart(body.email) });
+        else if (what === 'oauth/finish') { const r = await driveSync.oauthFinish(body.url, body.email); return send(res, 200, { ok: true, ...r, drivesync: driveSync.view() }); }
         else if (what === 'account/rename') driveSync.renameAccount(body.id, body.email);
         else return send(res, 404, { ok: false });
         return send(res, 200, { ok: true, drivesync: driveSync.view() });

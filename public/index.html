@@ -852,6 +852,15 @@ function renderDriveSync() {
     <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive"</code> แล้วกด Enter → เบราว์เซอร์จะเปิดขึ้น → เลือกบัญชี Google ที่เห็นโฟลเดอร์นั้น → กดอนุญาต</li>
     <li>กลับมาที่หน้าต่างสีดำ คัดลอกข้อความระหว่าง <code>---&gt;</code> กับ <code>&lt;---End paste</code> (ขึ้นต้นด้วย <code>{"access_token"</code>) มาวางด้านล่าง</li></ol>
     ${(g.accounts || []).length ? `<div style="margin:4px 0 10px"><b style="font-weight:600">บัญชีที่เชื่อมแล้ว</b>${g.accounts.map((x) => `<div class="copyline" style="margin-top:6px"><span class="tag good">✓</span><input data-accname="${esc(x.id)}" value="${esc(x.email)}" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--ink)" aria-label="อีเมลของบัญชี"><button class="btn" data-accsave="${esc(x.id)}">บันทึกชื่อ</button><button class="btn" data-accrm="${esc(x.id)}">ลบ</button></div>`).join('')}<p class="auto" style="margin:6px 0 0">เพิ่มบัญชีอื่น: รัน connect-google-drive อีกครั้ง เลือกบัญชีใหม่ แล้ววาง token ด้านล่างพร้อมอีเมลของบัญชีนั้น</p></div>` : ''}
+    <div style="background:color-mix(in srgb,var(--b) 35%,transparent);border-radius:14px;padding:12px;margin:4px 0 12px">
+      <b style="font-weight:600">เชื่อมบัญชีแบบง่าย (ทำบนมือถือได้ ไม่ต้องใช้ rclone)</b>
+      <ol style="margin:6px 0"><li>ใส่อีเมลบัญชี Google ที่เห็นโฟลเดอร์ (ช่องด้านล่าง) แล้วกด <b>เปิดหน้า Google</b> → เลือกบัญชี → ดำเนินการต่อ → อนุญาต</li>
+      <li>เบราว์เซอร์จะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ที่อยู่ขึ้นต้นด้วย <code>http://127.0.0.1:53682/</code>) เป็นเรื่องปกติ ให้แตะช่องที่อยู่ด้านบน คัดลอกทั้งหมด</li>
+      <li>กลับมาวางในช่อง "ที่อยู่หน้าที่เปิดไม่ขึ้น" แล้วกด <b>เชื่อมบัญชีนี้</b></li></ol>
+      <div class="acts"><button class="btn dark" data-oauth="start">เปิดหน้า Google</button></div>
+      <label style="display:grid;gap:4px;margin-top:8px">ที่อยู่หน้าที่เปิดไม่ขึ้น<input id="oauthUrl" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="http://127.0.0.1:53682/?state=...&code=..." style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)"></label>
+      <div class="acts" style="margin-top:8px"><button class="btn dark" data-oauth="finish">เชื่อมบัญชีนี้</button></div>
+    </div>
     <div class="fone"><label style="grid-column:1/-1">อีเมลของบัญชีนี้<input id="dsEmail" autocomplete="off" autocapitalize="off" inputmode="email" placeholder="เช่น assphotoart@gmail.com" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)"></label></div>
     <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'วาง token ของบัญชีที่จะเพิ่ม (หรือบัญชีเดิมเพื่อเชื่อมใหม่)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
     <details style="margin:6px 0 4px"><summary style="cursor:pointer">ขึ้น "rate_limit_exceeded" / ใช้ Client ID ของตัวเอง${g.ownClient ? ' <span class="tag good">ใช้อยู่</span>' : ''}</summary>
@@ -958,6 +967,19 @@ document.addEventListener('click', (ev) => {
   }
   const dt = ev.target.closest('[data-dstest]'); if (dt) { dsTest(dt); return; }
   const dp = ev.target.closest('[data-dspick]'); if (dp) { const inp = dp.closest('[data-row="ds"]').querySelector('[data-f="dest"]'); inp.value = dp.dataset.dspick + '/'; inp.focus(); return; }
+  const oa = ev.target.closest('[data-oauth]');
+  if (oa) {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); return; }
+    const email = ($('dsEmail') || {}).value || '';
+    if (oa.dataset.oauth === 'start') {
+      const w = window.open('about:blank', '_blank');
+      api('api/drivesync/oauth/start', { email }).then((j) => { if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
+    } else {
+      oa.disabled = true;
+      api('api/drivesync/oauth/finish', { url: $('oauthUrl').value, email }).then((j) => { DS = j.drivesync; renderDriveSync(); toast('เชื่อมบัญชี ' + (j.email || '') + ' แล้ว'); }, (e) => { oa.disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
+    }
+    return;
+  }
   const asv = ev.target.closest('[data-accsave]'), arm = ev.target.closest('[data-accrm]');
   if (asv || arm) {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
