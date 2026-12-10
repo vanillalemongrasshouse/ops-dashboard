@@ -865,7 +865,13 @@ function renderDriveSync() {
     <div class="dsbox">
       <b class="dsh">① บัญชี Google</b>
       <div class="accs">${accs.map((x) => `<span class="acc">✓ ${esc(x.email)} <button class="x" data-accrm="${esc(x.id)}" aria-label="ลบบัญชี ${esc(x.email)}">×</button></span>`).join('') || '<span class="auto">ยังไม่มี</span>'}</div>
-      <button class="btn dark big" data-oauth="start">+ เพิ่มบัญชี Google</button>
+      ${g.ownClient ? `<button class="btn dark big" data-oauth="start">+ เพิ่มบัญชี Google</button>` : `<div class="ostep">
+        <p><b>ตั้งค่าครั้งเดียวก่อนเพิ่มบัญชี</b> (ทำบนมือถือได้)</p>
+        <p>1. กดปุ่มด้านล่าง → หน้า Google Cloud จะเปิด (บัญชี vanillalemongrasshouse) → แตะไอคอน <b>ⓘ</b> มุมขวาบนถ้าไม่เห็นข้อมูล → เลื่อนหา <b>Client secrets</b> → กด <b>Add secret</b> → กดคัดลอกข้อความที่ขึ้นต้นด้วย <code>GOCSPX-</code></p>
+        <a class="btn big" href="https://console.cloud.google.com/auth/clients/${esc(g.clientId || '')}?project=ops-dashboard-drive-517216" target="_blank" rel="noopener">เปิดหน้า Google Cloud</a>
+        <p>2. กลับมาวางที่นี่ แล้วกดบันทึก</p>
+        <input id="dsCsec1" type="password" autocomplete="off" placeholder="GOCSPX-...">
+        <button class="btn dark big" data-save="dsClient">บันทึก</button></div>`}
       <div id="oauthStep" class="ostep" ${(() => { try { return sessionStorage.getItem('oauthPending') ? '' : 'hidden'; } catch (_) { return 'hidden'; } })()}>
         <p><b>เลือกบัญชี → ดำเนินการต่อ → อนุญาต</b><br>จากนั้นจะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ปกติ) ให้แตะช่องที่อยู่ด้านบน กด <b>คัดลอก</b> แล้วกลับมาหน้านี้</p>
         <button class="btn dark big" data-oauth="paste">วางลิงก์ และเชื่อมบัญชี</button>
@@ -941,6 +947,13 @@ async function saveSettings(what, btn) {
     return;
   }
   if (what === 'update') { runUpdate(btn); return; }
+  if (what === 'dsClient') {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
+    let v = $('dsCsec1').value.trim();
+    if (!v) { try { v = (await navigator.clipboard.readText()).trim(); } catch (_) {} }
+    try { const j = await api('api/drivesync/google', { clientSecret: v }); DS = j.drivesync; renderDriveSync(); toast('✓ ตั้งค่าแล้ว กด "+ เพิ่มบัญชี Google" ได้เลย'); } catch (e) { toast('ไม่สำเร็จ: ' + e.message); }
+    return;
+  }
   if (what === 'dsGoogle' || what === 'dsJobs') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
     const body = what === 'dsGoogle' ? { token: $('dsToken').value, email: ($('dsEmail') || {}).value || '', clientId: ($('dsCid') || {}).value || '', clientSecret: ($('dsCsec') || {}).value || '' } : { list: collectRows('ds') };
