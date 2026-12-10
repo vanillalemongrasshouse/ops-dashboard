@@ -242,6 +242,15 @@ td.r,th.r{text-align:right}
 .copyline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .copyline .mono{flex:1;min-width:0;padding:8px 10px;display:block}
 .ok-t{color:var(--ok)}.bad-t{color:var(--crit);overflow-wrap:anywhere}
+.dsbox{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--bg)}
+.dsh{display:block;font-size:16px;margin-bottom:8px}
+.accs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.acc{display:inline-flex;align-items:center;gap:6px;background:var(--g);color:var(--on);border-radius:99px;padding:5px 6px 5px 12px;font-size:14px;overflow-wrap:anywhere}
+.acc .x{border:0;background:rgba(0,0,0,.12);color:inherit;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:16px;line-height:1}
+.btn.big{min-height:46px;font-size:15px;padding:10px 16px}
+.ostep{margin-top:12px;background:color-mix(in srgb,var(--b) 35%,transparent);border-radius:12px;padding:12px;display:grid;gap:10px}
+.ostep p{margin:0}
+.ostep input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
 .spath{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin:8px 0 2px}
 .spath span{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:8px;padding:3px 8px;overflow-wrap:anywhere}
@@ -831,6 +840,12 @@ function dsStatus(j) {
   if (st.running) return '<span class="ok-t">⏳ กำลังซิงก์… (เริ่ม ' + esc(dsWhen(st.startedAt)) + ')</span>';
   return st.ok ? `<span class="ok-t">✓ ซิงก์สำเร็จ ${esc(dsWhen(st.finishedAt))} · ไฟล์ใหม่ ${st.copied || 0} ไฟล์${st.errors ? ` · ข้ามไป ${st.errors}` : ''} · รวมทั้งหมด ${st.totalCopied || 0} ไฟล์</span>` : `<span class="bad-t">✗ ${esc(st.error || 'ล้มเหลว')} (${esc(dsWhen(st.finishedAt))})</span>`;
 }
+function oauthFinish(t, btn) {
+  if (!/code=/.test(t || '')) { toast('ยังไม่มีลิงก์ที่คัดลอกมา: แตะช่องที่อยู่ของหน้าที่เปิดไม่ขึ้น กดคัดลอก แล้วกลับมากดปุ่มอีกครั้ง'); return; }
+  if (btn) btn.disabled = true;
+  api('api/drivesync/oauth/finish', { url: t }).then((j) => { try { sessionStorage.removeItem('oauthPending'); } catch (_) {} DS = j.drivesync; renderDriveSync(); toast('✓ เชื่อมบัญชี ' + (j.email || '') + ' แล้ว'); }, (e) => { if (btn) btn.disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
+}
+document.addEventListener('input', (ev) => { if (ev.target.id === 'oauthUrl' && /code=/.test(ev.target.value)) oauthFinish(ev.target.value.trim()); });
 function renderDriveSync() {
   if (!DS || !$('dsBody')) return;
   const g = DS.google;
@@ -839,44 +854,38 @@ function renderDriveSync() {
   const rows = (DS.jobs.length ? DS.jobs : [{ id: '', name: 'Drive งานลูกค้า', folderUrl: '', nasId: S && S.nas[0] ? S.nas[0].id : '', dest: '', intervalMin: 60 }]).map((j) => `<div class="frow" data-row="ds" data-id="${esc(j.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>
     <label>ชื่องาน<input data-f="name" value="${esc(j.name)}"></label>
     <label>ลิงก์โฟลเดอร์ Google Drive<input data-f="folder" value="${esc(j.folderUrl)}" inputmode="url" autocapitalize="off" placeholder="https://drive.google.com/drive/folders/..."></label>
-    <label>บัญชี Google ที่ใช้<select data-f="account" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${(g.accounts || []).map((x) => `<option value="${esc(x.id)}" ${x.id === (j.account || (g.accounts[0] || {}).id) ? 'selected' : ''}>${esc(x.email)}</option>`).join('') || '<option value="">ยังไม่ได้เชื่อม</option>'}</select></label>
+    <label>บัญชี Google<select data-f="account" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px"><option value="">อัตโนมัติ (หาบัญชีที่เห็นโฟลเดอร์)</option>${(g.accounts || []).map((x) => `<option value="${esc(x.id)}" ${x.id === j.account ? 'selected' : ''}>${esc(x.email)}</option>`).join('')}</select></label>
     <label>NAS ปลายทาง<select data-f="nasId" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${nasOpts(j.nasId)}</select></label>
     <label>โฟลเดอร์ใน NAS<input data-f="dest" value="${esc(j.dest)}" autocapitalize="off" placeholder="/ชื่อโฟลเดอร์แชร์/โฟลเดอร์ย่อย"></label>
     <label>ซิงก์ทุก<select data-f="intervalMin" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${[[15, '15 นาที'], [30, '30 นาที'], [60, '1 ชั่วโมง'], [180, '3 ชั่วโมง'], [720, '12 ชั่วโมง'], [1440, 'วันละครั้ง']].map(([v, w]) => `<option value="${v}" ${+j.intervalMin === v ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
-    <div class="st">${j.id ? dsStatus(j) : ''}<div class="acts" style="margin-top:6px"><button class="btn" data-dstest>ทดสอบการเชื่อมต่อ</button>${j.id ? `<button class="btn" data-dsrun="${esc(j.id)}">ซิงก์ตอนนี้</button>` : ''}</div><div class="note" data-dsout></div></div></div>`).join('');
+    <div class="st">${j.id ? dsStatus(j) : ''}<div class="acts" style="margin-top:6px"><button class="btn dark" data-dstest>ทดสอบ</button>${j.id ? `<button class="btn" data-dsrun="${esc(j.id)}">ซิงก์ตอนนี้</button>` : ''}</div><div class="note" data-dsout></div></div></div>`).join('');
+  const accs = g.accounts || [];
   $('dsBody').innerHTML = `
-    <p style="margin:0 0 6px">ดึงไฟล์จากโฟลเดอร์ Google Drive (รวมโฟลเดอร์ที่ <b>แชร์กับฉัน</b>) ลงโฟลเดอร์ใน NAS ตามรอบเวลา ไฟล์ใน NAS จะไม่ถูกลบแม้ต้นทางลบ ส่วน Google Docs/Sheets จะแปลงเป็น Word/Excel ให้</p>
-    <b>ขั้นที่ 1: เชื่อมบัญชี Google</b> ${g.connected ? `<span class="tag good">เชื่อมแล้ว ${esc(dsWhen(g.connectedAt))}</span>` : '<span class="tag warn">ยังไม่เชื่อม</span>'}
-    <ol><li>บนคอม Windows ดาวน์โหลด <a href="https://downloads.rclone.org/rclone-current-windows-amd64.zip" target="_blank" rel="noopener">rclone สำหรับ Windows</a> แล้วแตกไฟล์ zip</li>
-    <li>เปิดโฟลเดอร์ที่แตกออกมา (ที่มีไฟล์ rclone.exe) คลิกช่องที่อยู่ด้านบน พิมพ์ <code>cmd</code> แล้วกด Enter</li>
-    <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive"</code> แล้วกด Enter → เบราว์เซอร์จะเปิดขึ้น → เลือกบัญชี Google ที่เห็นโฟลเดอร์นั้น → กดอนุญาต</li>
-    <li>กลับมาที่หน้าต่างสีดำ คัดลอกข้อความระหว่าง <code>---&gt;</code> กับ <code>&lt;---End paste</code> (ขึ้นต้นด้วย <code>{"access_token"</code>) มาวางด้านล่าง</li></ol>
-    ${(g.accounts || []).length ? `<div style="margin:4px 0 10px"><b style="font-weight:600">บัญชีที่เชื่อมแล้ว</b>${g.accounts.map((x) => `<div class="copyline" style="margin-top:6px"><span class="tag good">✓</span><input data-accname="${esc(x.id)}" value="${esc(x.email)}" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--ink)" aria-label="อีเมลของบัญชี"><button class="btn" data-accsave="${esc(x.id)}">บันทึกชื่อ</button><button class="btn" data-accrm="${esc(x.id)}">ลบ</button></div>`).join('')}<p class="auto" style="margin:6px 0 0">เพิ่มบัญชีอื่น: รัน connect-google-drive อีกครั้ง เลือกบัญชีใหม่ แล้ววาง token ด้านล่างพร้อมอีเมลของบัญชีนั้น</p></div>` : ''}
-    <div style="background:color-mix(in srgb,var(--b) 35%,transparent);border-radius:14px;padding:12px;margin:4px 0 12px">
-      <b style="font-weight:600">เชื่อมบัญชีแบบง่าย (ทำบนมือถือได้ ไม่ต้องใช้ rclone)</b>
-      <ol style="margin:6px 0"><li>ใส่อีเมลบัญชี Google ที่เห็นโฟลเดอร์ (ช่องด้านล่าง) แล้วกด <b>เปิดหน้า Google</b> → เลือกบัญชี → ดำเนินการต่อ → อนุญาต</li>
-      <li>เบราว์เซอร์จะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ที่อยู่ขึ้นต้นด้วย <code>http://127.0.0.1:53682/</code>) เป็นเรื่องปกติ ให้แตะช่องที่อยู่ด้านบน คัดลอกทั้งหมด</li>
-      <li>กลับมาวางในช่อง "ที่อยู่หน้าที่เปิดไม่ขึ้น" แล้วกด <b>เชื่อมบัญชีนี้</b></li></ol>
-      <div class="acts"><button class="btn dark" data-oauth="start">เปิดหน้า Google</button></div>
-      <label style="display:grid;gap:4px;margin-top:8px">ที่อยู่หน้าที่เปิดไม่ขึ้น<input id="oauthUrl" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="http://127.0.0.1:53682/?state=...&code=..." style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)"></label>
-      <div class="acts" style="margin-top:8px"><button class="btn dark" data-oauth="finish">เชื่อมบัญชีนี้</button></div>
+    <p style="margin:0 0 10px">ดึงไฟล์จากโฟลเดอร์ Google Drive (รวมที่ <b>แชร์กับฉัน</b>) ลง NAS อัตโนมัติ ไฟล์ใน NAS ไม่ถูกลบแม้ต้นทางลบ</p>
+    <div class="dsbox">
+      <b class="dsh">① บัญชี Google</b>
+      <div class="accs">${accs.map((x) => `<span class="acc">✓ ${esc(x.email)} <button class="x" data-accrm="${esc(x.id)}" aria-label="ลบบัญชี ${esc(x.email)}">×</button></span>`).join('') || '<span class="auto">ยังไม่มี</span>'}</div>
+      <button class="btn dark big" data-oauth="start">+ เพิ่มบัญชี Google</button>
+      <div id="oauthStep" class="ostep" ${(() => { try { return sessionStorage.getItem('oauthPending') ? '' : 'hidden'; } catch (_) { return 'hidden'; } })()}>
+        <p><b>เลือกบัญชี → ดำเนินการต่อ → อนุญาต</b><br>จากนั้นจะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ปกติ) ให้แตะช่องที่อยู่ด้านบน กด <b>คัดลอก</b> แล้วกลับมาหน้านี้</p>
+        <button class="btn dark big" data-oauth="paste">วางลิงก์ และเชื่อมบัญชี</button>
+        <input id="oauthUrl" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="หรือวางลิงก์ที่นี่ (http://127.0.0.1…)">
+      </div>
     </div>
-    <div class="fone"><label style="grid-column:1/-1">อีเมลของบัญชีนี้<input id="dsEmail" autocomplete="off" autocapitalize="off" inputmode="email" placeholder="เช่น assphotoart@gmail.com" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)"></label></div>
-    <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'วาง token ของบัญชีที่จะเพิ่ม (หรือบัญชีเดิมเพื่อเชื่อมใหม่)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
-    <details style="margin:6px 0 4px"><summary style="cursor:pointer">ขึ้น "rate_limit_exceeded" / ใช้ Client ID ของตัวเอง${g.ownClient ? ' <span class="tag good">ใช้อยู่</span>' : ''}</summary>
-    <ol><li>เปิด <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> → สร้างโปรเจกต์ชื่ออะไรก็ได้</li>
-    <li>เปิดใช้ <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → กด Enable</li>
-    <li><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → Get started → ตั้งชื่อแอป, เลือก <b>External</b> → Create แล้วไปที่ <b>Audience</b> → กด <b>Publish app</b></li>
-    <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clients</a> → Create client → ประเภท <b>Desktop app</b> → Create → คัดลอก Client ID และ Client secret มาใส่ด้านล่าง</li>
-    <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive" "Client ID" "Client secret"</code> (หรือใช้ไฟล์ connect-google-drive.bat ซึ่งจะถามให้วาง) → ถ้า Google ขึ้นว่า "แอปยังไม่ได้รับการยืนยัน" กด ขั้นสูง → ไปที่แอป → อนุญาต</li></ol>
-    <div class="fone">${inp('dsCid', 'Client ID', '', 'autocomplete="off" placeholder="....apps.googleusercontent.com"')}${inp('dsCsec', 'Client secret', '', `type="password" autocomplete="off" placeholder="${g.ownClient ? '•••••• (ใส่ใหม่ถ้าเปลี่ยน)' : 'GOCSPX-...'}"`)}</div></details>
-    <div class="acts" style="margin-bottom:14px"><button class="btn dark" data-save="dsGoogle">เชื่อมบัญชี Google</button></div>
-    <b>ขั้นที่ 2: เปิด SFTP ที่ NAS</b>
-    <ol><li>DSM → <b>Control Panel</b> → <b>File Services</b> → แท็บ <b>FTP</b> → ติ๊ก <b>Enable SFTP service</b> (พอร์ต 22) → Apply</li>
-    <li>ให้บัญชี <code>opsdash</code> มีสิทธิ์อ่าน/เขียนโฟลเดอร์แชร์ปลายทาง (Control Panel → Shared Folder → แก้ไข → Permissions)</li></ol>
-    <b>ขั้นที่ 3: ตั้งงานซิงก์</b> <span class="auto">กด "ทดสอบการเชื่อมต่อ" ระบบจะแสดงไฟล์ในโฟลเดอร์ Drive และรายชื่อโฟลเดอร์แชร์ใน NAS ให้เลือก</span>
-    <div id="dsRows" style="margin-top:8px">${rows}</div>
-    <div class="acts"><button class="btn" data-add="ds">+ เพิ่มงานซิงก์</button><button class="btn dark" data-save="dsJobs">บันทึกงานซิงก์</button></div>`;
+    <div class="dsbox">
+      <b class="dsh">② งานซิงก์</b>
+      <p class="auto" style="margin:0 0 8px">วางลิงก์โฟลเดอร์ Drive แล้วกด <b>ทดสอบ</b> ระบบจะหาบัญชีที่เห็นโฟลเดอร์ให้เอง และแสดงโฟลเดอร์ใน NAS ให้แตะเลือก</p>
+      <div id="dsRows">${rows}</div>
+      <div class="acts"><button class="btn" data-add="ds">+ เพิ่มงานซิงก์</button><button class="btn dark" data-save="dsJobs">บันทึกงานซิงก์</button></div>
+    </div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mute)">ตั้งค่าขั้นสูง (ไม่ต้องแตะถ้าใช้งานได้แล้ว)</summary>
+      <p style="margin:8px 0 4px"><b>NAS:</b> ต้องเปิด SFTP (DSM → Control Panel → File Services → FTP → Enable SFTP) และให้บัญชี <code>opsdash</code> เขียนโฟลเดอร์ปลายทางได้</p>
+      <p style="margin:8px 0 4px"><b>Client ID ของแอป Google</b> ${g.ownClient ? '<span class="tag good">ตั้งแล้ว</span>' : '<span class="tag warn">ยังไม่ตั้ง</span>'} (ใช้กับปุ่ม "+ เพิ่มบัญชี Google")</p>
+      <div class="fone">${inp('dsCid', 'Client ID', '', 'autocomplete="off" placeholder="....apps.googleusercontent.com"')}${inp('dsCsec', 'Client secret', '', `type="password" autocomplete="off" placeholder="${g.ownClient ? '•••••• (ใส่ใหม่ถ้าเปลี่ยน)' : 'GOCSPX-...'}"`)}</div>
+      <p style="margin:8px 0 4px"><b>วาง token จาก rclone (วิธีเดิม)</b></p>
+      <div class="fone"><label>อีเมลของบัญชี<input id="dsEmail" autocomplete="off" autocapitalize="off" inputmode="email"></label><label style="grid-column:1/-1">Token<textarea id="dsToken" rows="2" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder='{"access_token":"...","refresh_token":"..."}'></textarea></label></div>
+      <div class="acts"><button class="btn" data-save="dsGoogle">บันทึก</button></div>
+    </details>`;
 }
 async function dsTest(btn) {
   const row = btn.closest('[data-row="ds"]'), out = row.querySelector('[data-dsout]');
@@ -886,7 +895,7 @@ async function dsTest(btn) {
   try {
     const { result } = await api('api/drivesync/test', { folder: v('folder'), nasId: v('nasId'), account: v('account') });
     const d = result.drive, n = result.nas;
-    out.innerHTML = `${d ? (d.ok ? (d.items.length ? `<span class="ok-t">✓ Google Drive: เห็นโฟลเดอร์แล้ว · ${esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '')}</span>` : `<span class="bad-t">✗ Google Drive: ไม่เห็นไฟล์เลย — บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้ (หรือโฟลเดอร์ว่างจริง)</span>`) : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
+    out.innerHTML = `${d ? (d.ok ? (d.items.length ? `<span class="ok-t">✓ Google Drive${d.accountEmail ? ` (ใช้ ${esc(d.accountEmail)})` : ''}: เห็นไฟล์แล้ว · ${esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '')}</span>` : `<span class="bad-t">✗ Google Drive: ไม่เห็นไฟล์เลย — บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้ (หรือโฟลเดอร์ว่างจริง)</span>`) : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
   } catch (e) { out.innerHTML = `<span class="bad-t">✗ ${esc(e.message)}</span>`; }
   btn.disabled = false;
 }
@@ -969,14 +978,12 @@ document.addEventListener('click', (ev) => {
   const dp = ev.target.closest('[data-dspick]'); if (dp) { const inp = dp.closest('[data-row="ds"]').querySelector('[data-f="dest"]'); inp.value = dp.dataset.dspick + '/'; inp.focus(); return; }
   const oa = ev.target.closest('[data-oauth]');
   if (oa) {
-    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); return; }
-    const email = ($('dsEmail') || {}).value || '';
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); if (oa.dataset.oauth === 'start') $('oauthStep').hidden = false; return; }
     if (oa.dataset.oauth === 'start') {
       const w = window.open('about:blank', '_blank');
-      api('api/drivesync/oauth/start', { email }).then((j) => { if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
+      api('api/drivesync/oauth/start', {}).then((j) => { $('oauthStep').hidden = false; try { sessionStorage.setItem('oauthPending', '1'); } catch (_) {} if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
     } else {
-      oa.disabled = true;
-      api('api/drivesync/oauth/finish', { url: $('oauthUrl').value, email }).then((j) => { DS = j.drivesync; renderDriveSync(); toast('เชื่อมบัญชี ' + (j.email || '') + ' แล้ว'); }, (e) => { oa.disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
+      (async () => { let t = $('oauthUrl').value.trim(); if (!/code=/.test(t)) { try { t = (await navigator.clipboard.readText()).trim(); $('oauthUrl').value = t; } catch (_) {} } oauthFinish(t, oa); })();
     }
     return;
   }
@@ -984,6 +991,7 @@ document.addEventListener('click', (ev) => {
   if (asv || arm) {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
     const id = (asv || arm).dataset.accsave || (arm && arm.dataset.accrm);
+    if (arm && !confirm('ลบบัญชีนี้ออกจากแดชบอร์ด? งานที่ใช้บัญชีนี้จะเปลี่ยนเป็นอัตโนมัติ')) return;
     const body = asv ? { id, email: document.querySelector(`[data-accname="${id}"]`).value } : { id };
     api('api/drivesync/account/' + (asv ? 'rename' : 'remove'), body).then((j) => { DS = j.drivesync; renderDriveSync(); toast(asv ? 'บันทึกชื่อบัญชีแล้ว' : 'ลบบัญชีแล้ว'); }, (e) => toast('ไม่สำเร็จ: ' + e.message));
     return;
