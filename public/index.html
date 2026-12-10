@@ -241,7 +241,7 @@ td.r,th.r{text-align:right}
 .fone{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
 .copyline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .copyline .mono{flex:1;min-width:0;padding:8px 10px;display:block}
-.ok-t{color:var(--ok)}.bad-t{color:var(--crit)}
+.ok-t{color:var(--ok)}.bad-t{color:var(--crit);overflow-wrap:anywhere}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
 .spath{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin:8px 0 2px}
 .spath span{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:8px;padding:3px 8px;overflow-wrap:anywhere}
@@ -711,7 +711,7 @@ function renderSync() {
   $('syncCards').innerHTML = jobs.map((j) => { const st = j.status || {}; const [k, w] = syncPill(j);
     const hist = (st.history || []).slice().reverse(); const hmax = Math.max(1, ...hist.map((h) => h.copied));
     return `<div class="box"><div class="ohead"><h3>${esc(j.name)}</h3><span class="pill ${k}">${w}</span></div>
-      <div class="spath"><span>Google Drive</span><b>→</b><span>${esc(j.nasName || 'NAS')} ${esc(j.dest)}</span></div>
+      <div class="spath"><span>Google Drive${j.accountEmail ? ` · ${esc(j.accountEmail)}` : ''}</span><b>→</b><span>${esc(j.nasName || 'NAS')} ${esc(j.dest)}</span></div>
       <dl class="kv"><dt>ซิงก์ล่าสุด</dt><dd>${st.finishedAt ? `${esc(dsWhen(st.finishedAt))} (${ago(st.finishedAt)})` : '-'}</dd>
       <dt>รอบถัดไป</dt><dd>${st.running ? 'กำลังทำงาน' : until(j.nextAt)} · ทุก ${j.intervalMin >= 60 ? (j.intervalMin / 60) + ' ชม.' : j.intervalMin + ' นาที'}</dd>
       <dt>รอบล่าสุด</dt><dd>${st.finishedAt ? `ใหม่ ${st.copied || 0} ไฟล์${st.errors ? ` · ข้าม ${st.errors}` : ''}${st.history && st.history[0] ? ` · ใช้เวลา ${st.history[0].sec < 60 ? st.history[0].sec + ' วิ' : Math.round(st.history[0].sec / 60) + ' นาที'}` : ''}` : '-'}</dd>
@@ -820,7 +820,7 @@ function renderSettings() {
 // ---------- ซิงก์ Google Drive → NAS ----------
 let DS = null;
 async function loadDriveSync() {
-  if (demo) { DS = DS || { google: { connected: false }, jobs: [] }; renderDriveSync(); return; }
+  if (demo) { DS = DS || { google: { connected: true, ownClient: true, accounts: [{ id: 'a1', email: 'assphotoart@gmail.com' }, { id: 'a2', email: 'vanillalemongrasshouse@gmail.com' }] }, jobs: (data.drivesync || { jobs: [] }).jobs }; renderDriveSync(); return; }
   try { DS = await (await fetch('api/drivesync')).json(); } catch (e) { $('dsBody').textContent = 'โหลดไม่ได้: ' + e.message; return; }
   renderDriveSync();
 }
@@ -839,6 +839,7 @@ function renderDriveSync() {
   const rows = (DS.jobs.length ? DS.jobs : [{ id: '', name: 'Drive งานลูกค้า', folderUrl: '', nasId: S && S.nas[0] ? S.nas[0].id : '', dest: '', intervalMin: 60 }]).map((j) => `<div class="frow" data-row="ds" data-id="${esc(j.id)}"><button class="rm" data-rm aria-label="ลบ">×</button>
     <label>ชื่องาน<input data-f="name" value="${esc(j.name)}"></label>
     <label>ลิงก์โฟลเดอร์ Google Drive<input data-f="folder" value="${esc(j.folderUrl)}" inputmode="url" autocapitalize="off" placeholder="https://drive.google.com/drive/folders/..."></label>
+    <label>บัญชี Google ที่ใช้<select data-f="account" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${(g.accounts || []).map((x) => `<option value="${esc(x.id)}" ${x.id === (j.account || (g.accounts[0] || {}).id) ? 'selected' : ''}>${esc(x.email)}</option>`).join('') || '<option value="">ยังไม่ได้เชื่อม</option>'}</select></label>
     <label>NAS ปลายทาง<select data-f="nasId" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${nasOpts(j.nasId)}</select></label>
     <label>โฟลเดอร์ใน NAS<input data-f="dest" value="${esc(j.dest)}" autocapitalize="off" placeholder="/ชื่อโฟลเดอร์แชร์/โฟลเดอร์ย่อย"></label>
     <label>ซิงก์ทุก<select data-f="intervalMin" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${[[15, '15 นาที'], [30, '30 นาที'], [60, '1 ชั่วโมง'], [180, '3 ชั่วโมง'], [720, '12 ชั่วโมง'], [1440, 'วันละครั้ง']].map(([v, w]) => `<option value="${v}" ${+j.intervalMin === v ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
@@ -850,7 +851,9 @@ function renderDriveSync() {
     <li>เปิดโฟลเดอร์ที่แตกออกมา (ที่มีไฟล์ rclone.exe) คลิกช่องที่อยู่ด้านบน พิมพ์ <code>cmd</code> แล้วกด Enter</li>
     <li>ในหน้าต่างสีดำ พิมพ์ <code>rclone authorize "drive"</code> แล้วกด Enter → เบราว์เซอร์จะเปิดขึ้น → เลือกบัญชี Google ที่เห็นโฟลเดอร์นั้น → กดอนุญาต</li>
     <li>กลับมาที่หน้าต่างสีดำ คัดลอกข้อความระหว่าง <code>---&gt;</code> กับ <code>&lt;---End paste</code> (ขึ้นต้นด้วย <code>{"access_token"</code>) มาวางด้านล่าง</li></ol>
-    <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'เชื่อมแล้ว (วางใหม่เพื่อเปลี่ยนบัญชี)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
+    ${(g.accounts || []).length ? `<div style="margin:4px 0 10px"><b style="font-weight:600">บัญชีที่เชื่อมแล้ว</b>${g.accounts.map((x) => `<div class="copyline" style="margin-top:6px"><span class="tag good">✓</span><input data-accname="${esc(x.id)}" value="${esc(x.email)}" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--ink)" aria-label="อีเมลของบัญชี"><button class="btn" data-accsave="${esc(x.id)}">บันทึกชื่อ</button><button class="btn" data-accrm="${esc(x.id)}">ลบ</button></div>`).join('')}<p class="auto" style="margin:6px 0 0">เพิ่มบัญชีอื่น: รัน connect-google-drive อีกครั้ง เลือกบัญชีใหม่ แล้ววาง token ด้านล่างพร้อมอีเมลของบัญชีนั้น</p></div>` : ''}
+    <div class="fone"><label style="grid-column:1/-1">อีเมลของบัญชีนี้<input id="dsEmail" autocomplete="off" autocapitalize="off" inputmode="email" placeholder="เช่น assphotoart@gmail.com" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink)"></label></div>
+    <div class="fone"><label style="grid-column:1/-1">Token จาก rclone<textarea id="dsToken" rows="3" autocomplete="off" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)" placeholder="${g.connected ? 'วาง token ของบัญชีที่จะเพิ่ม (หรือบัญชีเดิมเพื่อเชื่อมใหม่)' : '{&quot;access_token&quot;:&quot;...&quot;,&quot;refresh_token&quot;:&quot;...&quot;}'}"></textarea></label></div>
     <details style="margin:6px 0 4px"><summary style="cursor:pointer">ขึ้น "rate_limit_exceeded" / ใช้ Client ID ของตัวเอง${g.ownClient ? ' <span class="tag good">ใช้อยู่</span>' : ''}</summary>
     <ol><li>เปิด <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> → สร้างโปรเจกต์ชื่ออะไรก็ได้</li>
     <li>เปิดใช้ <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> → กด Enable</li>
@@ -872,7 +875,7 @@ async function dsTest(btn) {
   if (demo) { out.textContent = 'ตัวอย่าง: ในระบบจริงจะแสดงไฟล์ในโฟลเดอร์ Drive และโฟลเดอร์ใน NAS'; return; }
   btn.disabled = true; out.textContent = 'กำลังทดสอบ… (ครั้งแรกจะติดตั้ง rclone ให้ อาจใช้เวลา 30 วินาที)';
   try {
-    const { result } = await api('api/drivesync/test', { folder: v('folder'), nasId: v('nasId') });
+    const { result } = await api('api/drivesync/test', { folder: v('folder'), nasId: v('nasId'), account: v('account') });
     const d = result.drive, n = result.nas;
     out.innerHTML = `${d ? (d.ok ? (d.items.length ? `<span class="ok-t">✓ Google Drive: เห็นโฟลเดอร์แล้ว · ${esc(d.items.slice(0, 6).join(', ')) + (d.items.length > 6 ? ' …' : '')}</span>` : `<span class="bad-t">✗ Google Drive: ไม่เห็นไฟล์เลย — บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้ (หรือโฟลเดอร์ว่างจริง)</span>`) : `<span class="bad-t">✗ Google Drive: ${esc(d.error)}</span>`) : '<span class="bad-t">✗ ยังไม่ได้ใส่ลิงก์โฟลเดอร์</span>'}<br>${n ? (n.ok ? `<span class="ok-t">✓ NAS: เชื่อม SFTP ได้ · โฟลเดอร์แชร์: </span>${n.folders.map((f) => `<button class="chip" data-dspick="/${esc(f)}">/${esc(f)}</button>`).join(' ')}` : `<span class="bad-t">✗ NAS: ${esc(n.error)}</span>`) : ''}`;
   } catch (e) { out.innerHTML = `<span class="bad-t">✗ ${esc(e.message)}</span>`; }
@@ -922,7 +925,7 @@ async function saveSettings(what, btn) {
   if (what === 'update') { runUpdate(btn); return; }
   if (what === 'dsGoogle' || what === 'dsJobs') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
-    const body = what === 'dsGoogle' ? { token: $('dsToken').value, clientId: ($('dsCid') || {}).value || '', clientSecret: ($('dsCsec') || {}).value || '' } : { list: collectRows('ds') };
+    const body = what === 'dsGoogle' ? { token: $('dsToken').value, email: ($('dsEmail') || {}).value || '', clientId: ($('dsCid') || {}).value || '', clientSecret: ($('dsCsec') || {}).value || '' } : { list: collectRows('ds') };
     btn.disabled = true;
     try { const j = await api('api/drivesync/' + (what === 'dsGoogle' ? 'google' : 'jobs'), body); DS = j.drivesync; renderDriveSync(); toast(what === 'dsGoogle' ? 'เชื่อมบัญชี Google แล้ว' : 'บันทึกงานซิงก์แล้ว ระบบจะเริ่มซิงก์ภายใน 1 นาที'); }
     catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; }
@@ -955,6 +958,14 @@ document.addEventListener('click', (ev) => {
   }
   const dt = ev.target.closest('[data-dstest]'); if (dt) { dsTest(dt); return; }
   const dp = ev.target.closest('[data-dspick]'); if (dp) { const inp = dp.closest('[data-row="ds"]').querySelector('[data-f="dest"]'); inp.value = dp.dataset.dspick + '/'; inp.focus(); return; }
+  const asv = ev.target.closest('[data-accsave]'), arm = ev.target.closest('[data-accrm]');
+  if (asv || arm) {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
+    const id = (asv || arm).dataset.accsave || (arm && arm.dataset.accrm);
+    const body = asv ? { id, email: document.querySelector(`[data-accname="${id}"]`).value } : { id };
+    api('api/drivesync/account/' + (asv ? 'rename' : 'remove'), body).then((j) => { DS = j.drivesync; renderDriveSync(); toast(asv ? 'บันทึกชื่อบัญชีแล้ว' : 'ลบบัญชีแล้ว'); }, (e) => toast('ไม่สำเร็จ: ' + e.message));
+    return;
+  }
   const dr = ev.target.closest('[data-dsrun]');
   if (dr) { if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเริ่มซิงก์ทันที'); return; } api('api/drivesync/run', { id: dr.dataset.dsrun }).then((j) => { DS = j.drivesync; renderDriveSync(); toast('เริ่มซิงก์แล้ว'); if (view === 'settings') setTimeout(loadDriveSync, 15000); load(false); }, (e) => toast('ไม่สำเร็จ: ' + e.message)); return; }
   const rm = ev.target.closest('[data-rm]'); if (rm) { rm.closest('.frow').remove(); toast('ลบแล้ว กดบันทึกเพื่อยืนยัน'); return; }

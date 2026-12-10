@@ -106,10 +106,12 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       try {
         const what = url.pathname.slice(15);
-        if (what === 'google') driveSync.setGoogle(body.token, body.clientId, body.clientSecret);
+        if (what === 'google') driveSync.setGoogle(body.token, body.clientId, body.clientSecret, body.email);
         else if (what === 'jobs') driveSync.setJobs(body.list);
-        else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId }) });
+        else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId, account: body.account }) });
         else if (what === 'run') driveSync.runNow(body.id);
+        else if (what === 'account/remove') driveSync.removeAccount(body.id);
+        else if (what === 'account/rename') driveSync.renameAccount(body.id, body.email);
         else return send(res, 404, { ok: false });
         return send(res, 200, { ok: true, drivesync: driveSync.view() });
       } catch (e) {
