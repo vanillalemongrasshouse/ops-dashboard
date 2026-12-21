@@ -89,6 +89,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
   <p class="kicker" id="dateLine"></p>
   <h1 id="hello">สวัสดี</h1>
   <p class="lede" id="lede">กำลังตรวจสอบทุกระบบ…</p>
+  <p class="meta" id="liveMeta"></p>
   <p class="demo" id="demo" hidden>ข้อมูลตัวอย่าง: เมื่อติดตั้งบน VPS หน้านี้จะแสดงสถานะจริงและอีเมลจริง</p>
 
 <style>
@@ -105,14 +106,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
 .calmtxt{margin:0 2px 4px;font-size:14px;color:var(--mute)}
 .sumh{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--mute)}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
-.tile{border-radius:16px;padding:12px 14px;color:var(--on);text-decoration:none;display:flex;flex-direction:column;gap:2px;min-height:96px}
-.tile:focus-visible,.nasbox:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.tile h3{font-size:13px;margin:0 0 2px;font-weight:600;opacity:.8}
-.tile b{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.tile .lab{font-size:12.5px}
-.tile small{font-size:12px;opacity:.75;margin-top:auto;line-height:1.35}
-.c-y{background:var(--y)}.c-p{background:var(--p)}.c-g{background:var(--g)}.c-b{background:var(--b)}
-.nasbox{display:block;border-radius:16px;padding:12px 14px;color:var(--on);text-decoration:none;margin-bottom:22px}
+.stat:focus-visible,.cell:focus-visible,.nasbox:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .nasbox h3{font-size:13px;margin:0 0 8px;font-weight:600;opacity:.8}
 .mini{display:grid;gap:7px;position:relative;z-index:1}
 .mini div{display:grid;grid-template-columns:minmax(0,1fr) max-content;font-size:12px;gap:2px 8px}
@@ -131,13 +125,16 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
     <div class="tasks" id="nowList"></div>
     <button class="nowall" id="nowAll" hidden></button>
   </div>
-  <h2 class="sumh">สรุป</h2>
+  <div class="sech"><h2>ภาพรวม</h2><span class="pillbtn">7 วันข้างหน้า</span></div>
   <div class="sum">
-    <a class="tile c-y" href="#tasks" id="tTasks"></a>
-    <a class="tile c-p" href="#web" id="tSys"></a>
-    <a class="tile c-b" href="#mail" id="tMail"></a>
+    <a class="stat" href="#tasks" id="tTasks"></a>
+    <a class="stat" href="#web" id="tSys"></a>
+    <a class="stat" href="#mail" id="tMail"></a>
   </div>
-  <a class="nasbox c-g" href="#nas"><h3>พื้นที่ NAS</h3><div class="mini" id="nasMini"></div></a>
+  <div class="sech"><h2>สถานะระบบ</h2><span class="pillbtn" id="sysPill"></span></div>
+  <div class="strip" id="sysStrip"></div>
+  <div class="sech"><h2>พื้นที่ NAS</h2><a class="pillbtn" href="#nas">ดู NAS</a></div>
+  <a class="nasbox" href="#nas"><div class="mini" id="nasMini"></div></a>
 </section>
 
 <style>
@@ -386,7 +383,6 @@ dialog .acts{justify-content:flex-end;margin-top:6px}
   .nav b{display:block;position:absolute;top:2px;right:calc(50% - 22px);font-size:10px;padding:0 5px}
   .side{grid-column:1}
   .sum{gap:8px}
-  .tile{padding:11px 12px;min-height:88px}
   .now{padding:12px 10px 8px;border-radius:18px}
   .more{padding-left:12px}
 }
@@ -394,121 +390,144 @@ body[data-view=settings] .side{display:none}
 body[data-view=settings] .app{grid-template-columns:200px minmax(0,1fr)}
 @media (max-width:1180px){body[data-view=settings] .app{grid-template-columns:72px minmax(0,1fr)}}
 @media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=devices] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
-@media (max-width:440px){.sum{gap:6px}.tile{padding:10px;border-radius:14px;min-height:84px}.tile b{font-size:21px}.tile .lab{font-size:12px}.tile small{font-size:11.5px}.nowhead h2{font-size:18px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
+@media (max-width:440px){.sum{gap:6px}.nowhead h2{font-size:18px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
 </style>
 <style id="apple">
-/* APPLE LOOK: iOS/macOS grouped lists, white cards on system gray, system colours, SF/Sukhumvit on Apple devices, Inter + Noto Sans Thai elsewhere */
-:root{--bg:light-dark(#f2f2f7,#000);--panel:light-dark(#fff,#1c1c1e);--panel2:light-dark(#fff,#2c2c2e);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#d8d8dc,#38383a);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));
-  --y:#ff9f0a;--p:#ff375f;--g:#30d158;--b:light-dark(#007aff,#0a84ff);--on:#fff;--crit:light-dark(#ff3b30,#ff453a);--warn:light-dark(#c93400,#ffb340);--ok:light-dark(#248a3d,#30d158);
-  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);--ease:cubic-bezier(.2,.85,.25,1);
+/* LOOK: Apple feel (system fonts, rounded corners, inset grouped lists, frosted tab bar, opening animation)
+   mixed with a calm "work OS" board: near-black ground at night, cards with hairline borders, big numbers,
+   status rings, hatched bar tracks, one strong blue. Light mode is the same idea on soft lilac-gray. */
+:root{--bg:light-dark(#f2f0f4,#050505);--panel:light-dark(#fff,#121212);--panel2:light-dark(#f7f6f9,#191919);--ink:light-dark(#141414,#f2f0f4);--mute:light-dark(#6b6873,#8f8c96);--line:light-dark(#e4e0e8,#242424);--fill:light-dark(rgba(20,20,40,.06),rgba(255,255,255,.07));--hatch:light-dark(rgba(20,20,40,.10),rgba(255,255,255,.09));
+  --y:#f59e0b;--p:#e84713;--g:#22a559;--b:light-dark(#1733f6,#4a63ff);--on:#fff;--crit:light-dark(#d93b0f,#ff6a3d);--warn:light-dark(#b45309,#fbbf24);--ok:light-dark(#15803d,#4ade80);--lav:#b07eb8;
+  --shadow:none;--ease:cubic-bezier(.2,.85,.25,1);--r:16px;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif}
-:root[data-theme=dark]{--shadow:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--shadow:none}}
 body{font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
-h1{font-size:clamp(30px,3.4vw,38px);font-weight:700;letter-spacing:-.025em;margin:0 0 4px}
-.kicker{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--mute);text-transform:none}
-.lede{font-size:15px}
+h1{font-size:clamp(28px,3.2vw,36px);font-weight:700;letter-spacing:-.025em;margin:0 0 4px}
+.kicker{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--mute)}
+.lede{font-size:15px;margin-bottom:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px;font-size:12.5px;color:var(--mute)}
+.meta span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:4px 10px}
+.meta svg{width:14px;height:14px}
+.meta .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent);animation:blink 2s ease-in-out infinite}
+.meta .live.demo i{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
+@keyframes blink{50%{opacity:.35}}
 /* sidebar like macOS, tab bar like iOS */
-.rail{background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);box-shadow:var(--shadow);border:.5px solid var(--line)}
+.rail{background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);border:1px solid var(--line)}
 .logo i{background:var(--b)}
 .rail small{color:var(--mute)}
 .nav{color:var(--ink);border-radius:10px}
-.nav svg{color:var(--b)}
+.nav svg{color:var(--mute)}
 .nav:hover{background:var(--fill)}
-.nav[aria-current=page]{background:var(--b);color:#fff}
-.nav[aria-current=page] svg{color:#fff}
+.nav[aria-current=page]{background:var(--fill);color:var(--ink);font-weight:600}
+.nav[aria-current=page] svg{color:var(--b)}
 .nav b{background:var(--crit);color:#fff}
-.nav[aria-current=page] b{background:#fff;color:var(--b)}
 @media (max-width:760px){
-  .rail{border-radius:0;border:0;border-top:.5px solid var(--line);box-shadow:none;background:color-mix(in srgb,var(--panel) 78%,transparent)}
-  .nav,.nav:hover,.nav[aria-current=page]{background:none;color:var(--mute)}
-  .nav svg{color:var(--mute)}
+  .rail{border-radius:0;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent)}
+  .nav,.nav:hover,.nav[aria-current=page]{background:none;color:var(--mute);font-weight:500}
   .nav[aria-current=page],.nav[aria-current=page] svg{color:var(--b)}
-  .nav[aria-current=page] b{background:var(--crit);color:#fff}
-  .rail .nav span{font-size:10.5px;font-weight:500}
+  .rail .nav span{font-size:10.5px}
 }
 /* top bar */
-.search{background:var(--fill);border:0;border-radius:12px;height:40px}
-.round{background:var(--panel);border:0;box-shadow:var(--shadow);color:var(--b)}
-.round:hover{background:var(--b);color:#fff}
-/* cards and grouped lists */
-.box,.cal,.tl,.ocard,.dcard,.setup,.omini,.drow{border:0;box-shadow:var(--shadow);border-radius:20px}
-.dcard.off{box-shadow:inset 0 0 0 1.5px var(--crit),var(--shadow)}
-.tasks{display:block;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.search{background:var(--panel);border:1px solid var(--line);border-radius:12px;height:40px}
+.round{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.round:hover{background:var(--b);border-color:var(--b);color:#fff}
+/* cards: hairline borders, no shadows */
+.box,.cal,.tl,.ocard,.dcard,.setup,.omini,.drow,.empty{border:1px solid var(--line);box-shadow:none;border-radius:var(--r);background:var(--panel)}
+.dcard.off{border-color:var(--crit)}
+.tasks{display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .task{border:0;border-radius:0;background:none;position:relative}
-.task+.task::before{content:"";position:absolute;top:0;left:62px;right:0;height:.5px;background:var(--line)}
+.task+.task::before{content:"";position:absolute;top:0;left:62px;right:0;height:1px;background:var(--line)}
 .row{border-radius:0;padding:11px 14px}
 .row:hover{background:var(--fill)}
 .tasks .empty{border:0;border-radius:0}
-.empty{background:var(--panel);border:0;box-shadow:var(--shadow)}
 .ico{border-radius:10px;color:#fff}
-.s-nas{background:#30b158}.s-web{background:#ff375f}.s-app{background:#ff9f0a}.s-email{background:var(--b)}.s-manual{background:#8e8e93}.s-order{background:#a2845e}.s-vps{background:#5e5ce6}.s-dev{background:#32ade6}
+.s-nas{background:#22a559}.s-web{background:#e84713}.s-app{background:#f59e0b}.s-email{background:#1733f6}.s-manual{background:#6b6873}.s-order{background:#b07eb8}.s-vps{background:#4d5c4d}.s-dev{background:#0ea5e9}
 .tt{font-weight:600;letter-spacing:-.01em}
-.lv{width:8px;height:8px}
 .due{background:var(--fill);font-weight:600}
-.due.late{background:var(--crit);color:#fff}.due.today{background:var(--b);color:#fff}.due.soon{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}
-.btn{background:var(--fill);border:0;color:var(--b);font-weight:600;border-radius:10px}
-.btn:hover{background:color-mix(in srgb,var(--b) 16%,transparent);border:0}
+.due.late{background:var(--crit);color:#fff}.due.today{background:var(--b);color:#fff}.due.soon{background:color-mix(in srgb,#f59e0b 20%,transparent);color:var(--warn)}
+.btn{background:var(--fill);border:1px solid transparent;color:var(--ink);font-weight:600;border-radius:10px}
+.btn:hover{border-color:var(--line);background:var(--fill)}
 .btn.dark{background:var(--b);color:#fff}
 .btn.red{background:var(--crit);color:#fff}
-.chip{background:var(--fill);border:0;font-weight:500}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip{background:var(--panel);border:1px solid var(--line);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tag{background:var(--fill)}
-.tag.bad{background:var(--crit);color:#fff}.tag.warn{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}.tag.good{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
-.pill{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}.pill.behind{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}
-.acc{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
-.calhead b{background:none;color:var(--crit);font-size:15px;padding:0}
-.calhead button{color:var(--b)}
-.days button.today{box-shadow:none;color:var(--crit)}
-.days button.sel{background:var(--crit);color:#fff}
+.tag.bad{background:var(--crit);color:#fff}.tag.warn{background:color-mix(in srgb,#f59e0b 20%,transparent);color:var(--warn)}.tag.good{background:color-mix(in srgb,#22a559 20%,transparent);color:var(--ok)}
+.pill{background:color-mix(in srgb,#22a559 20%,transparent);color:var(--ok)}.pill.behind{background:color-mix(in srgb,#f59e0b 20%,transparent);color:var(--warn)}
+.acc{background:color-mix(in srgb,#22a559 20%,transparent);color:var(--ok)}
+.calhead b{background:none;color:var(--ink);font-size:15px;padding:0}
+.calhead button{color:var(--mute)}
+.days button.today{box-shadow:inset 0 0 0 1.5px var(--b);color:var(--b)}
+.days button.sel{background:var(--b);color:#fff}
 .days button i{background:var(--mute)}
-.dot.on{background:#30d158;box-shadow:0 0 0 4px color-mix(in srgb,#30d158 22%,transparent)}
-/* home: "ต้องดูตอนนี้" */
-.now{background:none;border:0;padding:0;margin-bottom:24px}
-.now.calm{border:0}
-.nowhead{margin:0 4px 8px}
-.nowhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
-.nowhead .cnt{font-size:13px;padding:3px 11px}
-.now.calm .nowhead .cnt{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
+.dot.on{background:#22a559;box-shadow:0 0 0 4px color-mix(in srgb,#22a559 22%,transparent)}
+/* section headings with a pill on the right, like the reference */
+.sech,.nowhead{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.sech h2,.nowhead h2,.listhead h2,.ostrip h2{font-size:18px;font-weight:700;letter-spacing:-.015em;margin:0 auto 0 0}
+.pillbtn,.nowhead .cnt{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--mute);text-decoration:none;white-space:nowrap}
+.nowhead .cnt{background:var(--crit);border-color:var(--crit);color:#fff}
+.now{background:none;border:0;padding:0;margin-bottom:26px}
+.now.calm .nowhead .cnt{background:color-mix(in srgb,#22a559 20%,transparent);border-color:transparent;color:var(--ok)}
 .now .task{background:none}
-.calmtxt{padding:16px;margin:0;font-size:15px}
-.nowall{margin-top:6px;color:var(--b);font-weight:600;font-size:15px}
-.sumh{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0 4px 8px}
-.sum{gap:12px}
-.tile,.nasbox{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);border-radius:20px}
-.tile:hover,.nasbox:hover{transform:scale(.985)}
-.tile,.nasbox{transition:transform .25s var(--ease)}
-.tile h3,.nasbox h3{color:var(--c);opacity:1;font-size:13.5px;display:flex;align-items:center;gap:6px}
-.tile h3::before,.nasbox h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.tile b{font-size:30px;letter-spacing:-.02em;margin-top:2px}
-.tile .lab{color:var(--mute)}
-.tile small{color:var(--mute);opacity:1}
-.c-y{--c:#ff9500}.c-p{--c:var(--crit)}.c-b{--c:var(--b)}.c-g{--c:#30b158}
-.nasbox .mini u{background:var(--fill)}
-.nasbox .mini u i{background:var(--c)}
-.nasbox .mini u i.hi{background:var(--crit)}
-.nasbox .mini em{color:var(--crit)}
-.nasbox .mini span:last-child{color:var(--mute)}
-.listhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
-.ostrip h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.calmtxt{padding:16px;margin:0;font-size:15px;color:var(--mute)}
+.nowall{margin-top:6px;color:var(--b);font-weight:600;font-size:14.5px}
 .ostrip h2 a{color:var(--b)}
-@media (max-width:440px){.tile b{font-size:24px}.nowhead h2,.sumh,.listhead h2,.ostrip h2{font-size:20px}.row{padding:10px 12px}.task+.task::before{left:54px}}
-dialog{border-radius:16px}
+/* overview stat cards */
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:6px;transition:transform .25s var(--ease),border-color .2s}
+.stat:hover,.nasbox:hover,.cell:hover{border-color:color-mix(in srgb,var(--b) 45%,var(--line))}
+.stat:active,.cell:active{transform:scale(.98)}
+.sl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:500}
+.sl span{margin-right:auto}
+.gl{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);flex:none}
+.gl svg{width:15px;height:15px}
+.stat b{font-size:36px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.stat b small{font-size:18px;color:var(--mute);font-weight:600;letter-spacing:0}
+.dn{font-size:12.5px;color:var(--mute);display:flex;gap:5px;align-items:baseline}
+.dn em{font-style:normal;font-weight:700}
+.dn.bad em{color:var(--crit)}.dn.good em{color:var(--ok)}.dn.warn em{color:var(--warn)}
+/* system strip: one bar split into cells, each with a dashed status ring */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:26px;overflow:hidden}
+.cell{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:12px 14px;color:var(--ink);text-decoration:none;border:1px solid transparent;border-left-color:var(--line);margin-left:-1px}
+.cell b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.cell small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell small.bad{color:var(--crit)}
+.rg{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.rg svg{position:absolute;inset:0;width:40px;height:40px;transform:rotate(-90deg)}
+.rg circle{fill:none;stroke-width:3.2}
+.rg .tr{stroke:var(--hatch);stroke-dasharray:3 3.3}
+.rg .pg{stroke:var(--rc);stroke-linecap:round;transition:stroke-dasharray .9s var(--ease)}
+.rg span{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+/* NAS space: hatched tracks */
+.nasbox{display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;color:var(--ink);text-decoration:none;margin-bottom:24px}
+.nasbox .mini{gap:12px}
+.nasbox .mini div{font-size:13.5px;grid-template-columns:minmax(0,1fr) max-content}
+.nasbox .mini span:first-child{font-weight:600}
+.nasbox .mini span:last-child{color:var(--mute)}
+.nasbox .mini u{height:12px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 7px);border:1px solid var(--line)}
+.nasbox .mini u i{background:linear-gradient(90deg,var(--lav),var(--b));border-radius:6px;transform-origin:left}
+.nasbox .mini u i.hi{background:linear-gradient(90deg,#f59e0b,var(--crit))}
+.nasbox .mini em{font-style:normal;font-weight:600;color:var(--crit)}
+@media (max-width:760px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.cell:nth-child(n+3){border-top-color:var(--line)}.cell:nth-child(odd){border-left-color:transparent}}
+@media (max-width:440px){.sum{gap:8px}.stat{padding:11px 11px;gap:4px}.stat b{font-size:28px}.sl{font-size:12px}.gl{width:22px;height:22px}.dn{font-size:11.5px;flex-wrap:wrap}.cell{padding:10px;gap:8px;grid-template-columns:36px minmax(0,1fr)}.rg,.rg svg{width:36px;height:36px}.row{padding:10px 12px}.task+.task::before{left:54px}}
+dialog{border-radius:16px;border:1px solid var(--line)}
 /* opening: app-icon splash once per visit, then the page rises in */
 #splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);animation:splashOut .45s .75s var(--ease) forwards}
-#splash div{width:96px;height:96px;border-radius:24px;background:linear-gradient(145deg,#0a84ff,#5e5ce6);display:grid;place-items:center;color:#fff;font:700 30px/1 var(--font);letter-spacing:-.03em;box-shadow:0 12px 30px rgba(10,132,255,.35);animation:iconIn .6s var(--ease) both,iconOut .45s .75s var(--ease) forwards}
+#splash div{width:96px;height:96px;border-radius:24px;background:linear-gradient(145deg,var(--lav),#1733f6);display:grid;place-items:center;color:#fff;font:700 30px/1 var(--font);letter-spacing:-.03em;box-shadow:0 12px 30px rgba(23,51,246,.35);animation:iconIn .6s var(--ease) both,iconOut .45s .75s var(--ease) forwards}
 #splash div i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:3px;vertical-align:4px}
 @keyframes iconIn{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes iconOut{to{transform:scale(1.6);opacity:0}}
 @keyframes splashOut{to{opacity:0;visibility:hidden}}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-body.intro .kicker,body.intro h1,body.intro .lede,body.intro .nowhead,body.intro #nowList .task,body.intro .nowall,body.intro .sumh,body.intro .tile,body.intro .nasbox,body.intro #v-list,body.intro .ostrip,body.intro .side>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--d0,0s) + var(--k,0) * 60ms)}
-body.intro .kicker{--k:0}body.intro h1{--k:1}body.intro .lede{--k:2}body.intro .nowhead{--k:3}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+body.intro .kicker,body.intro h1,body.intro .lede,body.intro .meta,body.intro .nowhead,body.intro #nowList .task,body.intro .nowall,body.intro .sech,body.intro .stat,body.intro .cell,body.intro .nasbox,body.intro #v-list,body.intro .ostrip,body.intro .side>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--d0,0s) + var(--k,0) * 55ms)}
+body.intro .kicker{--k:0}body.intro h1{--k:1}body.intro .lede{--k:2}body.intro .meta{--k:3}body.intro .nowhead{--k:3}
 body.intro #nowList .task:nth-child(1){--k:4}body.intro #nowList .task:nth-child(2){--k:5}body.intro #nowList .task:nth-child(3){--k:6}body.intro #nowList .task:nth-child(4){--k:7}body.intro #nowList .task:nth-child(n+5){--k:8}
-body.intro .nowall{--k:9}body.intro .sumh{--k:9}body.intro .tile:nth-child(1){--k:10}body.intro .tile:nth-child(2){--k:11}body.intro .tile:nth-child(3){--k:12}body.intro .nasbox{--k:13}body.intro #v-list,body.intro .ostrip{--k:14}
+body.intro .nowall{--k:9}body.intro .sech{--k:9}body.intro .stat:nth-child(1){--k:10}body.intro .stat:nth-child(2){--k:11}body.intro .stat:nth-child(3){--k:12}
+body.intro .cell:nth-child(1){--k:13}body.intro .cell:nth-child(2){--k:14}body.intro .cell:nth-child(3){--k:15}body.intro .cell:nth-child(4){--k:16}body.intro .nasbox{--k:17}body.intro #v-list,body.intro .ostrip{--k:18}
 body.intro .side>*{--k:6}
-body.intro .nowhead .cnt{animation:pop .55s var(--ease) both;animation-delay:calc(var(--d0,0s) + 420ms)}
+body.intro .nowhead .cnt{animation:pop .55s var(--ease) both;animation-delay:calc(var(--d0,0s) + 400ms)}
+body.intro .nasbox .mini u i{animation:grow 1s var(--ease) both;animation-delay:calc(var(--d0,0s) + 1.05s)}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
 </style>
 <dialog id="devDlg"><form id="devForm">
@@ -602,16 +621,16 @@ let introDone = false, introDelay = 0;
   setTimeout(() => sp.remove(), 1400);
 })();
 function countUp(el, delay) {
-  const m = el.textContent.match(/^(\d+)(.*)$/);
+  const n = el.firstChild, m = n && n.nodeType === 3 && n.nodeValue.match(/^(\d+)(.*)$/);
   if (!m || !+m[1]) return;
   const end = +m[1], rest = m[2], t0 = performance.now() + delay;
-  const step = (now) => { const p = Math.min(1, Math.max(0, (now - t0) / 700)); el.textContent = Math.round(end * (1 - (1 - p) ** 3)) + rest; if (p < 1) requestAnimationFrame(step); };
-  el.textContent = '0' + rest; requestAnimationFrame(step);
+  const step = (now) => { const p = Math.min(1, Math.max(0, (now - t0) / 700)); n.nodeValue = Math.round(end * (1 - (1 - p) ** 3)) + rest; if (p < 1) requestAnimationFrame(step); };
+  n.nodeValue = '0' + rest; requestAnimationFrame(step);
 }
 function playIntro() {
   if (REDUCE) return;
   document.body.classList.add('intro');
-  document.querySelectorAll('.tile b').forEach((b, i) => countUp(b, introDelay + 600 + i * 60));
+  document.querySelectorAll('.stat b').forEach((b, i) => countUp(b, introDelay + 650 + i * 55));
   setTimeout(() => { document.body.classList.remove('intro'); document.body.style.removeProperty('--d0'); }, introDelay + 2400);
 }
 
@@ -747,16 +766,34 @@ function render() {
   $('navCount').textContent = today + late || '';
   $('mailCount').textContent = mails.length || '';
 
-  // สรุปตัวเลขเล็กๆ ใต้รายการ "ต้องดูตอนนี้"
-  $('tTasks').innerHTML = `<h3>งาน</h3><b>${late}</b><span class="lab">เกินกำหนด</span><small>วันนี้ ${today} · ใน 7 วัน ${week}</small>`;
+  // ภาพรวม: การ์ดตัวเลขใหญ่ 3 ใบ + แถบสถานะระบบแบบวงแหวน
   const nasNames = data.nas.map((x) => x.name);
   const systems = [...nasNames, ...data.wordpress.map((x) => x.name), ...data.apps.map((x) => x.name)];
   const lvl = (s) => t.some((x) => x.system === s && x.level === 'critical') ? 'critical' : t.some((x) => x.system === s && x.level === 'warn') ? 'warn' : 'ok';
-  const bad = systems.filter((s) => lvl(s) !== 'ok').sort((a, b) => (lvl(a) === 'critical' ? 0 : 1) - (lvl(b) === 'critical' ? 0 : 1));
-  const short = (s) => s.replace('เว็บไซต์ ', '');
-  $('tSys').innerHTML = `<h3>ระบบ</h3><b>${systems.length - bad.length}/${systems.length}</b><span class="lab">ปกติ</span><small>${!systems.length ? 'ยังไม่ได้เชื่อมระบบ' : bad.length ? 'ต้องดู: ' + esc(bad.slice(0, 3).map(short).join(', ')) + (bad.length > 3 ? ` อีก ${bad.length - 3}` : '') : 'ทุกระบบปกติ'}</small>`;
-  $('tSys').href = bad.some((s) => nasNames.includes(s)) ? '#nas' : '#web';
-  $('tMail').innerHTML = `<h3>อีเมล</h3><b>${mails.length}</b><span class="lab">รอทำ</span><small>สำคัญ ${mails.filter((m) => m.level !== 'info').length}</small>`;
+  const devs = ((data.devices && data.devices.list) || []).filter((d) => d.ip && d.st && typeof d.st.online === 'boolean');
+  const groups = [
+    ['NAS', '#nas', 'nas', data.nas.map((x) => [x.name, x.online === false ? 'critical' : lvl(x.name)])],
+    ['เว็บไซต์', '#web', 'web', data.wordpress.map((x) => [x.name.replace('เว็บไซต์ ', ''), x.up === false ? 'critical' : lvl(x.name)])],
+    ['เว็บแอป', '#web', 'app', data.apps.map((x) => [x.name, x.up === false ? 'critical' : lvl(x.name)])],
+    ['อุปกรณ์', '#devices', 'dev', devs.map((d) => [d.name, d.st.online ? 'ok' : 'critical'])],
+  ];
+  const badAll = groups.flatMap((g) => g[3].filter((x) => x[1] !== 'ok'));
+  const allN = groups.reduce((n, g) => n + g[3].length, 0);
+  const G = (k, c) => `<i class="gl" style="--c:${c}">${svg(k)}</i>`;
+  $('tTasks').innerHTML = `<div class="sl"><span>งานเกินกำหนด</span>${G('manual', '#e84713')}</div><b>${late}</b><div class="dn ${late ? 'bad' : 'good'}"><em>วันนี้ ${today}</em> · ใน 7 วัน ${week}</div>`;
+  $('tSys').innerHTML = `<div class="sl"><span>ระบบปกติ</span>${G('vps', '#1733f6')}</div><b>${allN - badAll.length}<small>/${allN}</small></b><div class="dn ${badAll.length ? 'bad' : 'good'}"><em>${badAll.length ? `ต้องดู ${badAll.length}` : 'ปกติทั้งหมด'}</em></div>`;
+  $('tSys').href = groups.find((g) => g[3].some((x) => x[1] !== 'ok'))?.[1] || '#web';
+  const imp = mails.filter((m) => m.level !== 'info').length;
+  $('tMail').innerHTML = `<div class="sl"><span>อีเมลรอทำ</span>${G('email', '#b07eb8')}</div><b>${mails.length}</b><div class="dn ${imp ? 'warn' : 'good'}"><em>สำคัญ ${imp}</em></div>`;
+  $('sysPill').textContent = badAll.length ? `ต้องดู ${badAll.length} จาก ${allN}` : `ปกติ ${allN} ระบบ`;
+  const C = 2 * Math.PI * 16;
+  $('sysStrip').innerHTML = groups.map(([name, href, , items]) => {
+    const bad = items.filter((x) => x[1] !== 'ok'), ok = items.length - bad.length, pc = items.length ? ok / items.length : 0;
+    const col = !items.length ? 'var(--hatch)' : bad.some((x) => x[1] === 'critical') ? 'var(--crit)' : bad.length ? '#f59e0b' : '#22a559';
+    const sub = !items.length ? '<small>ยังไม่ได้เพิ่ม</small>' : bad.length ? `<small class="bad">${esc(bad.map((x) => x[0]).join(', '))}</small>` : '<small>ปกติทั้งหมด</small>';
+    return `<a class="cell" href="${href}"><span class="rg" style="--rc:${col}"><svg viewBox="0 0 40 40"><circle class="tr" cx="20" cy="20" r="16"/><circle class="pg" cx="20" cy="20" r="16" style="stroke-dasharray:${(pc * C).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${ok}</span></span><span><b>${name} <span style="color:var(--mute);font-weight:500">${ok}/${items.length}</span></b>${sub}</span></a>`;
+  }).join('');
+  $('liveMeta').innerHTML = `<span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${data.updatedAt ? 'ตรวจล่าสุด ' + new Date(data.updatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'ยังไม่ได้ตรวจ'}</span><span class="live${demo ? ' demo' : ''}"><i></i>${demo ? 'ข้อมูลตัวอย่าง' : 'อัปเดตหน้าทุกนาที'}</span>`;
   $('nasMini').innerHTML = nasMiniHtml(data.nas);
   const v = data.vps;
   $('vpsHost').textContent = v ? v.hostname : '';
