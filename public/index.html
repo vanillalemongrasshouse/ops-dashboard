@@ -246,6 +246,8 @@ td.r,th.r{text-align:right}
 .dsh{display:block;font-size:16px;margin-bottom:8px}
 .accs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .acc{display:inline-flex;align-items:center;gap:6px;background:var(--g);color:var(--on);border-radius:99px;padding:5px 6px 5px 12px;font-size:14px;overflow-wrap:anywhere}
+.acc.bad{background:var(--crit);color:#fff}
+.acc.bad .btn{min-height:30px;padding:4px 12px;font-size:14px}
 .acc .x{border:0;background:rgba(0,0,0,.12);color:inherit;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:16px;line-height:1}
 .btn.big{min-height:46px;font-size:15px;padding:10px 16px}
 .ostep{margin-top:12px;background:color-mix(in srgb,var(--b) 35%,transparent);border-radius:12px;padding:12px;display:grid;gap:10px}
@@ -725,7 +727,7 @@ function renderSync() {
       <dt>รอบถัดไป</dt><dd>${st.running ? 'กำลังทำงาน' : until(j.nextAt)} · ทุก ${j.intervalMin >= 60 ? (j.intervalMin / 60) + ' ชม.' : j.intervalMin + ' นาที'}</dd>
       <dt>รอบล่าสุด</dt><dd>${st.finishedAt ? `ใหม่ ${st.copied || 0} ไฟล์${st.errors ? ` · ข้าม ${st.errors}` : ''}${st.history && st.history[0] ? ` · ใช้เวลา ${st.history[0].sec < 60 ? st.history[0].sec + ' วิ' : Math.round(st.history[0].sec / 60) + ' นาที'}` : ''}` : '-'}</dd>
       <dt>รวมทั้งหมด</dt><dd>${st.totalCopied || 0} ไฟล์</dd></dl>
-      ${st.ok === false ? `<p class="bad-t" style="margin:0;font-size:13px">✗ ${esc(st.error || '')}</p>` : ''}
+      ${st.ok === false ? `<p class="bad-t" style="margin:0;font-size:13px">✗ ${esc(st.error || '')}</p>${j.needsReconnect ? '<p style="margin:6px 0 0"><a class="btn dark" href="#settings">เชื่อมบัญชี Google ใหม่</a></p>' : ''}` : ''}
       ${st.ok && !st.totalCopied ? '<p class="auto" style="margin:0">ยังไม่มีไฟล์เข้า ถ้าโฟลเดอร์ Drive มีไฟล์อยู่ บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้</p>' : ''}
       ${hist.length ? `<h4>ประวัติ ${hist.length} รอบล่าสุด</h4><div class="shist" aria-label="จำนวนไฟล์ใหม่แต่ละรอบ">${hist.map((h) => `<i class="${h.ok ? '' : 'f'}" style="height:${h.ok ? Math.max(3, Math.round(h.copied / hmax * 34)) : 34}px" title="${esc(dsWhen(h.at))} · ${h.ok ? `ใหม่ ${h.copied} ไฟล์` : 'ล้มเหลว'}"></i>`).join('')}</div>` : ''}
       ${(st.recent || []).length ? `<h4>ไฟล์ที่เพิ่งเข้า NAS</h4><ul class="sfiles">${st.recent.slice(0, 8).map((f) => `<li><span title="${esc(f.name)}">${esc(f.name)}</span><span>${ago(f.at)}</span></li>`).join('')}</ul>` : ''}
@@ -864,7 +866,7 @@ function renderDriveSync() {
     <p style="margin:0 0 10px">ดึงไฟล์จากโฟลเดอร์ Google Drive (รวมที่ <b>แชร์กับฉัน</b>) ลง NAS อัตโนมัติ ไฟล์ใน NAS ไม่ถูกลบแม้ต้นทางลบ</p>
     <div class="dsbox">
       <b class="dsh">① บัญชี Google</b>
-      <div class="accs">${accs.map((x) => `<span class="acc">✓ ${esc(x.email)} <button class="x" data-accrm="${esc(x.id)}" aria-label="ลบบัญชี ${esc(x.email)}">×</button></span>`).join('') || '<span class="auto">ยังไม่มี</span>'}</div>
+      <div class="accs">${accs.map((x) => x.needsReconnect ? `<span class="acc bad">⚠ ${esc(x.email)} · สิทธิ์หมดอายุ <button class="btn" data-oauth="start" data-email="${esc(x.email)}">เชื่อมใหม่</button></span>` : `<span class="acc">✓ ${esc(x.email)} <button class="x" data-accrm="${esc(x.id)}" aria-label="ลบบัญชี ${esc(x.email)}">×</button></span>`).join('') || '<span class="auto">ยังไม่มี</span>'}</div>
       ${g.ownClient ? `<button class="btn dark big" data-oauth="start">+ เพิ่มบัญชี Google</button>` : `<div class="ostep">
         <p><b>ตั้งค่าครั้งเดียวก่อนเพิ่มบัญชี</b> (ทำบนมือถือได้)</p>
         <p>1. กดปุ่มด้านล่าง → หน้า Google Cloud จะเปิด (บัญชี vanillalemongrasshouse) → แตะไอคอน <b>ⓘ</b> มุมขวาบนถ้าไม่เห็นข้อมูล → เลื่อนหา <b>Client secrets</b> → กด <b>Add secret</b> → กดคัดลอกข้อความที่ขึ้นต้นด้วย <code>GOCSPX-</code></p>
@@ -994,7 +996,7 @@ document.addEventListener('click', (ev) => {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); if (oa.dataset.oauth === 'start') $('oauthStep').hidden = false; return; }
     if (oa.dataset.oauth === 'start') {
       const w = window.open('about:blank', '_blank');
-      api('api/drivesync/oauth/start', {}).then((j) => { $('oauthStep').hidden = false; try { sessionStorage.setItem('oauthPending', '1'); } catch (_) {} if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
+      api('api/drivesync/oauth/start', { email: oa.dataset.email || '' }).then((j) => { $('oauthStep').hidden = false; try { sessionStorage.setItem('oauthPending', '1'); } catch (_) {} if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
     } else {
       (async () => { let t = $('oauthUrl').value.trim(); if (!/code=/.test(t)) { try { t = (await navigator.clipboard.readText()).trim(); $('oauthUrl').value = t; } catch (_) {} } oauthFinish(t, oa); })();
     }
