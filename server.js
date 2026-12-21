@@ -19,6 +19,9 @@ if (!fs.existsSync(CONFIG_PATH)) {
   process.exit(1);
 }
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+// ตอนรันในคอนเทนเนอร์บน NAS ตั้งค่าบางอย่างผ่าน environment ได้ (ทับค่าใน config.json)
+if (process.env.PUBLIC_URL) config.publicUrl = process.env.PUBLIC_URL.replace(/\/$/, '');
+if (process.env.HOST) config.host = process.env.HOST;
 const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
 const DATA_DIR = path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
 const settings = createSettings(config, CONFIG_PATH);

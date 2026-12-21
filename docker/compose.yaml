@@ -1,0 +1,31 @@
+# Ops Dashboard บน Synology NAS (Container Manager → Project → Create → วางไฟล์นี้)
+# ครั้งแรก: ดาวน์โหลดโค้ดจาก GitHub และกู้ค่าตั้งค่าจากไฟล์สำรองล่าสุดในโฟลเดอร์ /backup ให้เอง
+# แก้บรรทัด "/volume1/ชื่อโฟลเดอร์แชร์/ops-dashboard-backup" ให้ตรงกับที่อยู่ไฟล์สำรองที่แดชบอร์ดแจ้ง
+services:
+  ops-dashboard:
+    image: node:20-bookworm-slim
+    container_name: ops-dashboard
+    restart: unless-stopped
+    network_mode: host            # ใช้เครือข่ายของ NAS เอง (เห็น NAS ตัวอื่นและ Tailscale เหมือนตัว NAS)
+    working_dir: /app
+    environment:
+      TZ: Asia/Bangkok
+      HOST: 0.0.0.0               # เปิดได้จากในวง LAN ที่ http://ไอพี-NAS:8090
+    volumes:
+      - ./app:/app
+      - /volume1/ชื่อโฟลเดอร์แชร์/ops-dashboard-backup:/backup:ro
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ ! -f server.js ]; then
+          node -e "fetch('https://codeload.github.com/vanillalemongrasshouse/ops-dashboard/tar.gz/refs/heads/main').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>require('fs').writeFileSync('/tmp/code.tgz',Buffer.from(b)))"
+          tar -xzf /tmp/code.tgz --strip-components=1
+        fi
+        if [ ! -f config.json ]; then
+          f=$$(ls -t /backup/ops-dashboard-backup-*.tgz 2>/dev/null | head -n1)
+          [ -n "$$f" ] || { echo "ไม่พบไฟล์สำรองใน /backup"; sleep 60; exit 1; }
+          tar -xzf "$$f" --no-same-owner
+        fi
+        exec node server.js
