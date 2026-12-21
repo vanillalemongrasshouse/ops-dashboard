@@ -79,6 +79,11 @@ const server = http.createServer(async (req, res) => {
   }
   // ไอคอนและ manifest ของแอปบนมือถือ เปิดได้โดยไม่ต้องล็อกอิน (มือถือโหลดไอคอนโดยไม่ส่งรหัสผ่าน)
   const pub = { '/manifest.webmanifest': 'application/manifest+json', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
+  // หน้าแนะนำแอปและนโยบายความเป็นส่วนตัว (Google ต้องใช้ลิงก์นี้ตอนเปิดแอป Google เป็น In production)
+  if (req.method === 'GET' && (req.url === '/privacy' || req.url === '/about')) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    return res.end(fs.readFileSync(path.join(PUBLIC, 'privacy.html')));
+  }
   if (req.method === 'GET' && pub[req.url]) {
     res.writeHead(200, { 'Content-Type': pub[req.url], 'Cache-Control': 'public, max-age=86400' });
     return res.end(fs.readFileSync(path.join(PUBLIC, req.url.slice(1))));
