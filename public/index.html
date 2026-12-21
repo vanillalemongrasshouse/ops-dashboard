@@ -15,17 +15,17 @@ try { const t = localStorage.getItem('opsdash-theme'); if (t === 'light' || t ==
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ops">
-<meta name="theme-color" content="#f7f2e4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="claude:search" content="แดชบอร์ดรวมงานดูแลเซิร์ฟเวอร์ในหน้าเดียว แสดงงานที่ต้องทำพร้อมวันกำหนด ปฏิทิน และไทม์ไลน์ รวมสถานะ NAS เว็บไซต์ WordPress เว็บแอป VPS และงานที่ดึงมาจากอีเมล โทนสีพาสเทล การ์ดมุมมน แถบเมนูดำด้านซ้าย บนมือถือเป็นแถบเมนูด้านล่าง คล้ายแดชบอร์ดผู้ดูแลระบบหรือ task manager">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work, calm and friendly: one person's daily duty board for servers
    IDEA a pastel planner page: today's tasks, a month calendar and a day timeline, like the reference
    PICTURE the task list with due chips, beside a calendar whose dots show what is due when
    COLOUR cream ground, black rail, yellow/pink/olive/periwinkle cards, ink text; night keeps the pastels on deep brown
-   TYPE Anuphan (Thai + Latin) throughout, compact sizes
+   TYPE system font on Apple devices (SF + Sukhumvit), Inter + Noto Sans Thai elsewhere; see the "apple" style block, which overrides colours and shapes
    LAYOUT desktop: rail | main | calendar column; tablet: icon rail, calendar below; phone: one column + bottom tab bar */
 :root{color-scheme:light dark;--bg:light-dark(#f7f2e4,#16140f);--panel:light-dark(#fffdf6,#211e17);--ink:light-dark(#171614,#f3eee2);--mute:light-dark(#6f6a5d,#a9a291);--line:light-dark(#e7e0cd,#36312a);--rail:#121212;--y:#f5dc6c;--p:#f3b9d8;--g:#aab56c;--b:#bac8f3;--crit:light-dark(#c2264b,#ff7b98);--warn:light-dark(#a8640a,#f2b257);--ok:light-dark(#4f7a1f,#a8d46c);--on:#171614}
 :root[data-theme=light]{color-scheme:only light}:root[data-theme=dark]{color-scheme:only dark}
@@ -86,6 +86,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
     <a class="round" href="#settings" aria-label="ตั้งค่าการเชื่อมต่อ" style="color:inherit"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
     <button class="round" id="addBtn" aria-label="เพิ่มงานเอง"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
+  <p class="kicker" id="dateLine"></p>
   <h1 id="hello">สวัสดี</h1>
   <p class="lede" id="lede">กำลังตรวจสอบทุกระบบ…</p>
   <p class="demo" id="demo" hidden>ข้อมูลตัวอย่าง: เมื่อติดตั้งบน VPS หน้านี้จะแสดงสถานะจริงและอีเมลจริง</p>
@@ -395,6 +396,121 @@ body[data-view=settings] .app{grid-template-columns:200px minmax(0,1fr)}
 @media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=devices] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
 @media (max-width:440px){.sum{gap:6px}.tile{padding:10px;border-radius:14px;min-height:84px}.tile b{font-size:21px}.tile .lab{font-size:12px}.tile small{font-size:11.5px}.nowhead h2{font-size:18px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
 </style>
+<style id="apple">
+/* APPLE LOOK: iOS/macOS grouped lists, white cards on system gray, system colours, SF/Sukhumvit on Apple devices, Inter + Noto Sans Thai elsewhere */
+:root{--bg:light-dark(#f2f2f7,#000);--panel:light-dark(#fff,#1c1c1e);--panel2:light-dark(#fff,#2c2c2e);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);--line:light-dark(#d8d8dc,#38383a);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));
+  --y:#ff9f0a;--p:#ff375f;--g:#30d158;--b:light-dark(#007aff,#0a84ff);--on:#fff;--crit:light-dark(#ff3b30,#ff453a);--warn:light-dark(#c93400,#ffb340);--ok:light-dark(#248a3d,#30d158);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);--ease:cubic-bezier(.2,.85,.25,1);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif}
+:root[data-theme=dark]{--shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--shadow:none}}
+body{font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+h1{font-size:clamp(30px,3.4vw,38px);font-weight:700;letter-spacing:-.025em;margin:0 0 4px}
+.kicker{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--mute);text-transform:none}
+.lede{font-size:15px}
+/* sidebar like macOS, tab bar like iOS */
+.rail{background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);box-shadow:var(--shadow);border:.5px solid var(--line)}
+.logo i{background:var(--b)}
+.rail small{color:var(--mute)}
+.nav{color:var(--ink);border-radius:10px}
+.nav svg{color:var(--b)}
+.nav:hover{background:var(--fill)}
+.nav[aria-current=page]{background:var(--b);color:#fff}
+.nav[aria-current=page] svg{color:#fff}
+.nav b{background:var(--crit);color:#fff}
+.nav[aria-current=page] b{background:#fff;color:var(--b)}
+@media (max-width:760px){
+  .rail{border-radius:0;border:0;border-top:.5px solid var(--line);box-shadow:none;background:color-mix(in srgb,var(--panel) 78%,transparent)}
+  .nav,.nav:hover,.nav[aria-current=page]{background:none;color:var(--mute)}
+  .nav svg{color:var(--mute)}
+  .nav[aria-current=page],.nav[aria-current=page] svg{color:var(--b)}
+  .nav[aria-current=page] b{background:var(--crit);color:#fff}
+  .rail .nav span{font-size:10.5px;font-weight:500}
+}
+/* top bar */
+.search{background:var(--fill);border:0;border-radius:12px;height:40px}
+.round{background:var(--panel);border:0;box-shadow:var(--shadow);color:var(--b)}
+.round:hover{background:var(--b);color:#fff}
+/* cards and grouped lists */
+.box,.cal,.tl,.ocard,.dcard,.setup,.omini,.drow{border:0;box-shadow:var(--shadow);border-radius:20px}
+.dcard.off{box-shadow:inset 0 0 0 1.5px var(--crit),var(--shadow)}
+.tasks{display:block;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.task{border:0;border-radius:0;background:none;position:relative}
+.task+.task::before{content:"";position:absolute;top:0;left:62px;right:0;height:.5px;background:var(--line)}
+.row{border-radius:0;padding:11px 14px}
+.row:hover{background:var(--fill)}
+.tasks .empty{border:0;border-radius:0}
+.empty{background:var(--panel);border:0;box-shadow:var(--shadow)}
+.ico{border-radius:10px;color:#fff}
+.s-nas{background:#30b158}.s-web{background:#ff375f}.s-app{background:#ff9f0a}.s-email{background:var(--b)}.s-manual{background:#8e8e93}.s-order{background:#a2845e}.s-vps{background:#5e5ce6}.s-dev{background:#32ade6}
+.tt{font-weight:600;letter-spacing:-.01em}
+.lv{width:8px;height:8px}
+.due{background:var(--fill);font-weight:600}
+.due.late{background:var(--crit);color:#fff}.due.today{background:var(--b);color:#fff}.due.soon{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}
+.btn{background:var(--fill);border:0;color:var(--b);font-weight:600;border-radius:10px}
+.btn:hover{background:color-mix(in srgb,var(--b) 16%,transparent);border:0}
+.btn.dark{background:var(--b);color:#fff}
+.btn.red{background:var(--crit);color:#fff}
+.chip{background:var(--fill);border:0;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tag{background:var(--fill)}
+.tag.bad{background:var(--crit);color:#fff}.tag.warn{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}.tag.good{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
+.pill{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}.pill.behind{background:color-mix(in srgb,#ff9f0a 20%,transparent);color:var(--warn)}
+.acc{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
+.calhead b{background:none;color:var(--crit);font-size:15px;padding:0}
+.calhead button{color:var(--b)}
+.days button.today{box-shadow:none;color:var(--crit)}
+.days button.sel{background:var(--crit);color:#fff}
+.days button i{background:var(--mute)}
+.dot.on{background:#30d158;box-shadow:0 0 0 4px color-mix(in srgb,#30d158 22%,transparent)}
+/* home: "ต้องดูตอนนี้" */
+.now{background:none;border:0;padding:0;margin-bottom:24px}
+.now.calm{border:0}
+.nowhead{margin:0 4px 8px}
+.nowhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.nowhead .cnt{font-size:13px;padding:3px 11px}
+.now.calm .nowhead .cnt{background:color-mix(in srgb,#30d158 20%,transparent);color:var(--ok)}
+.now .task{background:none}
+.calmtxt{padding:16px;margin:0;font-size:15px}
+.nowall{margin-top:6px;color:var(--b);font-weight:600;font-size:15px}
+.sumh{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0 4px 8px}
+.sum{gap:12px}
+.tile,.nasbox{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);border-radius:20px}
+.tile:hover,.nasbox:hover{transform:scale(.985)}
+.tile,.nasbox{transition:transform .25s var(--ease)}
+.tile h3,.nasbox h3{color:var(--c);opacity:1;font-size:13.5px;display:flex;align-items:center;gap:6px}
+.tile h3::before,.nasbox h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tile b{font-size:30px;letter-spacing:-.02em;margin-top:2px}
+.tile .lab{color:var(--mute)}
+.tile small{color:var(--mute);opacity:1}
+.c-y{--c:#ff9500}.c-p{--c:var(--crit)}.c-b{--c:var(--b)}.c-g{--c:#30b158}
+.nasbox .mini u{background:var(--fill)}
+.nasbox .mini u i{background:var(--c)}
+.nasbox .mini u i.hi{background:var(--crit)}
+.nasbox .mini em{color:var(--crit)}
+.nasbox .mini span:last-child{color:var(--mute)}
+.listhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.ostrip h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.ostrip h2 a{color:var(--b)}
+@media (max-width:440px){.tile b{font-size:24px}.nowhead h2,.sumh,.listhead h2,.ostrip h2{font-size:20px}.row{padding:10px 12px}.task+.task::before{left:54px}}
+dialog{border-radius:16px}
+/* opening: app-icon splash once per visit, then the page rises in */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);animation:splashOut .45s .75s var(--ease) forwards}
+#splash div{width:96px;height:96px;border-radius:24px;background:linear-gradient(145deg,#0a84ff,#5e5ce6);display:grid;place-items:center;color:#fff;font:700 30px/1 var(--font);letter-spacing:-.03em;box-shadow:0 12px 30px rgba(10,132,255,.35);animation:iconIn .6s var(--ease) both,iconOut .45s .75s var(--ease) forwards}
+#splash div i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-left:3px;vertical-align:4px}
+@keyframes iconIn{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes iconOut{to{transform:scale(1.6);opacity:0}}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+body.intro .kicker,body.intro h1,body.intro .lede,body.intro .nowhead,body.intro #nowList .task,body.intro .nowall,body.intro .sumh,body.intro .tile,body.intro .nasbox,body.intro #v-list,body.intro .ostrip,body.intro .side>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--d0,0s) + var(--k,0) * 60ms)}
+body.intro .kicker{--k:0}body.intro h1{--k:1}body.intro .lede{--k:2}body.intro .nowhead{--k:3}
+body.intro #nowList .task:nth-child(1){--k:4}body.intro #nowList .task:nth-child(2){--k:5}body.intro #nowList .task:nth-child(3){--k:6}body.intro #nowList .task:nth-child(4){--k:7}body.intro #nowList .task:nth-child(n+5){--k:8}
+body.intro .nowall{--k:9}body.intro .sumh{--k:9}body.intro .tile:nth-child(1){--k:10}body.intro .tile:nth-child(2){--k:11}body.intro .tile:nth-child(3){--k:12}body.intro .nasbox{--k:13}body.intro #v-list,body.intro .ostrip{--k:14}
+body.intro .side>*{--k:6}
+body.intro .nowhead .cnt{animation:pop .55s var(--ease) both;animation-delay:calc(var(--d0,0s) + 420ms)}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+</style>
 <dialog id="devDlg"><form id="devForm">
   <h2 id="devDlgTitle">เพิ่มอุปกรณ์</h2>
   <label>ชื่อ<input id="dName" required maxlength="60" placeholder="เช่น เราเตอร์หลัก, ไวไฟชั้น 2"></label>
@@ -471,6 +587,33 @@ const ICON = {
 };
 ICON.dev = '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9.5a5 5 0 0 1 8 0M5.5 7a8.5 8.5 0 0 1 13 0M12 13v-1"/>';
 const svg = (k) => `<svg class="i" viewBox="0 0 24 24">${ICON[k] || ICON.app}</svg>`;
+
+// ---------- ลูกเล่นตอนเปิด: ไอคอนแอปซูมเข้า (ครั้งแรกที่เปิดในรอบนี้) แล้วหน้าค่อยๆ ลอยขึ้น ----------
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let introDone = false, introDelay = 0;
+(() => {
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('opsdash-splash'); sessionStorage.setItem('opsdash-splash', '1'); } catch (_) {}
+  if (seen || REDUCE) return;
+  const sp = document.createElement('div');
+  sp.id = 'splash'; sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = '<div>ops<i></i></div>';
+  document.body.appendChild(sp);
+  introDelay = 800; document.body.style.setProperty('--d0', '.8s');
+  setTimeout(() => sp.remove(), 1400);
+})();
+function countUp(el, delay) {
+  const m = el.textContent.match(/^(\d+)(.*)$/);
+  if (!m || !+m[1]) return;
+  const end = +m[1], rest = m[2], t0 = performance.now() + delay;
+  const step = (now) => { const p = Math.min(1, Math.max(0, (now - t0) / 700)); el.textContent = Math.round(end * (1 - (1 - p) ** 3)) + rest; if (p < 1) requestAnimationFrame(step); };
+  el.textContent = '0' + rest; requestAnimationFrame(step);
+}
+function playIntro() {
+  if (REDUCE) return;
+  document.body.classList.add('intro');
+  document.querySelectorAll('.tile b').forEach((b, i) => countUp(b, introDelay + 600 + i * 60));
+  setTimeout(() => { document.body.classList.remove('intro'); document.body.style.removeProperty('--d0'); }, introDelay + 2400);
+}
 
 let data = null, demo = false, view = 'overview', filter = 'all', open = null, nowAll = false, selDate = TODAY, calMonth = TODAY.slice(0, 7);
 
@@ -619,7 +762,9 @@ function render() {
   $('vpsHost').textContent = v ? v.hostname : '';
   $('vpsMini').innerHTML = v ? [['CPU', v.cpuPct, `${v.cpus} คอร์`], ['แรม', v.ram.pct, gb(v.ram.used) + ' / ' + gb(v.ram.total)], ['ดิสก์', v.disk ? v.disk.pct : 0, v.disk ? gb(v.disk.used) + ' / ' + gb(v.disk.total) : '']].map(([k, p, s]) => `<div><span>${k} ${p}%</span><span>${s}</span><u><i style="width:${p}%"></i></u></div>`).join('') : '';
 
+  $('dateLine').textContent = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   renderList(); renderCal(); renderNas(); renderWeb(); renderOrders(); renderSync(); renderSetup(); renderDevices();
+  if (!introDone) { introDone = true; playIntro(); }
 }
 
 function renderList() {
