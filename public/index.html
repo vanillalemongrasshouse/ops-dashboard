@@ -319,7 +319,7 @@ dialog .hint{font-size:12px;color:var(--mute);margin:-6px 0 10px}
   <div class="listhead"><h2>อุปกรณ์เครือข่าย</h2><button class="btn" id="devCheck">ตรวจตอนนี้</button><button class="btn dark" id="devScan"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>สแกนหาอุปกรณ์</button></div>
   <p class="help" id="devHelp"></p>
   <div id="devGroups"></div>
-  <div class="listhead" style="margin-top:24px"><h2 id="devFoundTitle">เจอในวงแลน ยังไม่ได้เพิ่ม</h2><button class="btn" id="devAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มเอง</button></div>
+  <div class="listhead" style="margin-top:24px"><span id="devCamWrap"></span><h2 id="devFoundTitle">เจอในวงแลน ยังไม่ได้เพิ่ม</h2><button class="btn" id="devAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มเอง</button></div>
   <div class="dfound" id="devFound"></div>
 </section>
 <section id="v-web" hidden>
@@ -536,7 +536,7 @@ body.intro .nasbox .mini u i{animation:grow 1s var(--ease) both;animation-delay:
 <dialog id="devDlg"><form id="devForm">
   <h2 id="devDlgTitle">เพิ่มอุปกรณ์</h2>
   <label>ชื่อ<input id="dName" required maxlength="60" placeholder="เช่น เราเตอร์หลัก, ไวไฟชั้น 2"></label>
-  <label>ประเภท<select id="dType"><option value="router">เราเตอร์</option><option value="wifi">ไวไฟ (ตัวกระจายสัญญาณ)</option><option value="switch">สวิตช์/ฮับ</option><option value="computer">คอมพิวเตอร์</option><option value="other">อื่นๆ</option></select></label>
+  <label>ประเภท<select id="dType"><option value="router">เราเตอร์</option><option value="wifi">ไวไฟ (ตัวกระจายสัญญาณ)</option><option value="switch">สวิตช์/ฮับ</option><option value="computer">คอมพิวเตอร์</option><option value="camera">กล้องวงจรปิด</option><option value="other">อื่นๆ</option></select></label>
   <div class="two"><label>ยี่ห้อ<input id="dBrand" maxlength="60" placeholder="TP-Link"></label><label>รุ่น<input id="dModel" maxlength="80" placeholder="Archer C6"></label></div>
   <div class="two"><label>ที่ตั้ง<input id="dLoc" maxlength="80" placeholder="ห้องเซิร์ฟเวอร์"></label><label>หมดประกัน<input id="dWarranty" type="date"></label></div>
   <label>IP<input id="dIp" maxlength="15" inputmode="decimal" placeholder="192.168.1.1"></label>
@@ -988,7 +988,9 @@ function renderNas() {
 }
 
 // ---------- อุปกรณ์เครือข่าย ----------
-const DTYPES = [['router', 'เราเตอร์'], ['wifi', 'ไวไฟ'], ['switch', 'สวิตช์/ฮับ'], ['computer', 'คอมพิวเตอร์'], ['other', 'อื่นๆ']];
+const DTYPES = [['router', 'เราเตอร์'], ['wifi', 'ไวไฟ'], ['switch', 'สวิตช์/ฮับ'], ['computer', 'คอมพิวเตอร์'], ['camera', 'กล้องวงจรปิด'], ['other', 'อื่นๆ']];
+const isXiaomiCam = (v) => /imilab|chuangmi|xiaomi/i.test(v || '');
+const camBrand = (v) => isXiaomiCam(v) ? 'Xiaomi' : shortBrand(v);
 const DTYPE_NAME = Object.fromEntries(DTYPES);
 const REMOTE_NAME = { 3389: 'Remote Desktop', 5900: 'VNC', 22: 'SSH' };
 const dur = (t) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 60000)); return m < 60 ? `${m} นาที` : m < 1440 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${Math.floor(m / 1440)} วัน`; };
@@ -1040,6 +1042,8 @@ function renderDevices() {
   const found = sc.found || [];
   const shown = found.filter((f) => devShowIgnored || !f.ignored);
   const nIgn = found.filter((f) => f.ignored).length;
+  const cams = found.filter((f) => f.type === 'camera' && !f.ignored);
+  $('devCamWrap').innerHTML = cams.length ? `<button class="btn dark" id="devAddCams">เพิ่มกล้องที่เจอทั้งหมด (${cams.length})</button>` : '';
   $('devFoundTitle').textContent = found.length ? `เจอในวงแลน ยังไม่ได้เพิ่ม (${found.length - nIgn})` : 'เพิ่มอุปกรณ์';
   $('devFound').innerHTML = (shown.length ? shown.map((f) => {
     const title = f.hostname || (f.gateway ? 'เกตเวย์ (น่าจะเป็นเราเตอร์)' : f.randomMac ? 'มือถือหรือแท็บเล็ต (MAC สุ่ม)' : shortBrand(f.vendor) || 'ไม่ทราบชื่อ');
@@ -1067,10 +1071,28 @@ function openDevDlg(d) {
 }
 function devTypeChange() { const c = $('dType').value === 'computer'; $('dRemoteWrap').hidden = !c; $('dRemoteHint').hidden = !c; }
 function devFromFound(f) {
-  const pref = [80, 443, 22, 53, 8080, 8443, 23];
+  const pref = [80, 443, 22, 53, 554, 8080, 8443, 23];
   const ports = pref.filter((p) => (f.open || []).includes(p)).slice(0, 2);
   const remote = f.type === 'computer' ? [3389, 5900].find((p) => (f.open || []).includes(p)) || '' : '';
-  return { name: f.hostname || (f.gateway ? 'เราเตอร์หลัก' : ''), type: f.type, brand: shortBrand(f.vendor), ip: f.ip, mac: f.mac, ports, remotePort: remote, alert: true };
+  return { name: f.hostname || (f.gateway ? 'เราเตอร์หลัก' : f.type === 'camera' ? `กล้อง ${camBrand(f.vendor)}`.trim() : ''), type: f.type, brand: f.type === 'camera' ? camBrand(f.vendor) : shortBrand(f.vendor), ip: f.ip, mac: f.mac, ports, remotePort: remote, alert: true };
+}
+// เพิ่มกล้องที่สแกนเจอทั้งหมดในครั้งเดียว ตั้งชื่อ กล้อง Xiaomi 1, 2, 3 … ต่อจากที่มีอยู่
+async function addAllCams(btn) {
+  const D = data.devices || {};
+  const cams = ((D.scan && D.scan.found) || []).filter((f) => f.type === 'camera' && !f.ignored);
+  if (!cams.length) return;
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเพิ่มกล้อง ' + cams.length + ' ตัวทันที'); return; }
+  btn.disabled = true; btn.textContent = 'กำลังเพิ่ม…';
+  const count = {};
+  (D.list || []).filter((d) => d.type === 'camera').forEach((d) => { const b = d.brand || ''; count[b] = (count[b] || 0) + 1; });
+  let ok = 0, err = '';
+  for (const f of cams.sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }))) {
+    const brand = camBrand(f.vendor); count[brand] = (count[brand] || 0) + 1;
+    const dev = devFromFound(f);
+    try { const j = await api('api/devices/save', { ...dev, name: `กล้อง ${brand} ${count[brand]}`.replace(/\s+/g, ' ').trim() }); data.devices = j.devices; ok++; } catch (e) { err = e.message; }
+  }
+  renderDevices();
+  toast(err ? `เพิ่มกล้องได้ ${ok} ตัว บางตัวไม่สำเร็จ: ${err}` : `เพิ่มกล้อง ${ok} ตัวแล้ว แก้ชื่อหรือที่ตั้งได้ที่การ์ดของแต่ละตัว`);
 }
 async function devApi(path, body, msg) {
   if (demo) { toast('ตัวอย่าง: ในระบบจริงจะทำทันที'); return null; }
@@ -1089,6 +1111,8 @@ function demoDevices() {
     { ip: '192.168.3.30', mac: '00:11:32:aa:bb:cc', vendor: 'Synology Incorporated', hostname: 'NAS-Home', open: [80, 443, 22], type: 'other' },
     { ip: '192.168.3.77', mac: 'da:11:22:33:44:55', vendor: '', randomMac: true, hostname: '', open: [], type: 'other' },
     { ip: '192.168.2.2', mac: '60:32:b1:00:11:22', vendor: 'TP-LINK TECHNOLOGIES CO.,LTD.', hostname: '', open: [80], type: 'other' },
+    { ip: '192.168.2.40', mac: '78:df:72:00:00:01', vendor: 'Shanghai Imilab Technology Co.,Ltd', hostname: '', open: [], type: 'camera' },
+    { ip: '192.168.2.41', mac: '78:df:72:00:00:02', vendor: 'Shanghai Imilab Technology Co.,Ltd', hostname: '', open: [], type: 'camera' },
   ] } };
 }
 document.addEventListener('click', (ev) => {
@@ -1101,6 +1125,7 @@ document.addEventListener('click', (ev) => {
   const u1 = ev.target.closest('[data-devunign]');
   if (u1) { devApi('ignore', { mac: u1.dataset.devunign, on: false }, 'เลิกซ่อนแล้ว'); return; }
   if (ev.target.closest('#devIgnToggle')) { devShowIgnored = !devShowIgnored; renderDevices(); }
+  if (ev.target.closest('#devAddCams')) addAllCams(ev.target.closest('#devAddCams'));
 });
 $('devScan').addEventListener('click', async () => {
   if (demo) { toast('ตัวอย่าง: ในระบบจริงจะสแกนทุก IP ในวงแลนเดียวกับ NAS'); return; }
