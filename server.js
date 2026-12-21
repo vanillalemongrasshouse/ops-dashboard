@@ -12,6 +12,7 @@ const { zip } = require('./lib/zip');
 const { createUpdater } = require('./lib/updater');
 const { createDriveSync } = require('./lib/drivesync');
 const { createBackup } = require('./lib/backup');
+const { createDevices } = require('./lib/devices');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -26,7 +27,8 @@ const store = createStore(process.env.OPSDASH_DATA || path.join(__dirname, 'data
 const DATA_DIR = path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json'));
 const settings = createSettings(config, CONFIG_PATH);
 const driveSync = createDriveSync(config, DATA_DIR, () => settings.save());
-const collector = createCollector(config, store, { extraTasks: () => driveSync.tasks() });
+const devices = createDevices(config, store, DATA_DIR);
+const collector = createCollector(config, store, { extraTasks: () => [...driveSync.tasks(), ...devices.tasks()] });
 const updater = createUpdater(__dirname, DATA_DIR, config.updateRepo || 'vanillalemongrasshouse/ops-dashboard');
 const backup = createBackup(CONFIG_PATH, DATA_DIR);
 const PUBLIC = path.join(__dirname, 'public');
@@ -103,7 +105,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
     if (url.pathname === '/api/status' && req.method === 'GET') {
       const v = settings.view();
-      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), summaryPersona: v.summaryPersona, setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
+      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), devices: devices.view(), summaryPersona: v.summaryPersona, setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
     }
     if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
     if (url.pathname === '/api/telegram/test' && req.method === 'POST') {
@@ -126,6 +128,23 @@ const server = http.createServer(async (req, res) => {
         else if (what === 'account/rename') driveSync.renameAccount(body.id, body.email);
         else return send(res, 404, { ok: false });
         return send(res, 200, { ok: true, drivesync: driveSync.view() });
+      } catch (e) {
+        return send(res, 400, { ok: false, message: e.message });
+      }
+    }
+    // อุปกรณ์เครือข่ายในวงแลน (อ่านสถานะอย่างเดียว)
+    if (url.pathname === '/api/devices' && req.method === 'GET') return send(res, 200, devices.view());
+    if (url.pathname.startsWith('/api/devices/') && req.method === 'POST') {
+      const body = await readBody(req);
+      try {
+        const what = url.pathname.slice(13);
+        if (what === 'scan') return send(res, 200, { ok: true, devices: await devices.runScan() });
+        if (what === 'save') devices.save(body);
+        else if (what === 'remove') devices.remove(String(body.id || ''));
+        else if (what === 'ignore') devices.ignore(body.mac, body.on !== false);
+        else if (what === 'check') await devices.tick();
+        else return send(res, 404, { ok: false });
+        return send(res, 200, { ok: true, devices: devices.view() });
       } catch (e) {
         return send(res, 400, { ok: false, message: e.message });
       }
@@ -234,4 +253,5 @@ server.listen(PORT, HOST, () => console.log(`Ops Dashboard พร้อมใช
 const everyMs = Math.max(1, Number(config.intervalMinutes || 5)) * 60000;
 collector.refresh().catch((e) => console.error('refresh:', e.message));
 setInterval(() => collector.refresh().catch((e) => console.error('refresh:', e.message)), everyMs);
-setInterval(() => { collector.tickDaily(); driveSync.tick(); }, 60000);
+setInterval(() => { collector.tickDaily(); driveSync.tick(); devices.tick().catch((e) => console.error('devices:', e.message)); }, 60000);
+setTimeout(() => devices.tick().catch(() => {}), 15000);

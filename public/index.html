@@ -69,6 +69,7 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
   <a class="nav" href="#tasks" data-v="tasks"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>งาน</span><b id="navCount"></b></a>
   <a class="nav" href="#orders" data-v="orders"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg><span>ออร์เดอร์</span><b id="orderCount"></b></a>
   <a class="nav" href="#nas" data-v="nas"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M8 6.5h.01M8 17.5h.01"/></svg><span>NAS</span></a>
+  <a class="nav" href="#devices" data-v="devices"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9.5a5 5 0 0 1 8 0M5.5 7a8.5 8.5 0 0 1 13 0M12 13v-1"/></svg><span>อุปกรณ์</span><b id="devCount"></b></a>
   <a class="nav" href="#web" data-v="web"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>เว็บ/แอป</span></a>
   <a class="nav" href="#mail" data-v="mail"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>อีเมล</span><b id="mailCount"></b></a>
   <small>เครื่องมือ</small>
@@ -217,6 +218,29 @@ td.r,th.r{text-align:right}
 .hrow time{font-weight:600;white-space:nowrap}
 .hrow img{grid-column:2;max-width:160px;border-radius:10px;display:block}
 @media (max-width:440px){.slabels span:not(.cur){visibility:hidden}.ofig b{font-size:13px}}
+.dgroup{margin-bottom:18px}
+.dgroup h3{font-size:15px;margin:0 0 8px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.dgroup h3 span{font-size:12.5px;color:var(--mute);font-weight:400}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.dcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.dcard.off{border-color:var(--crit)}
+.dhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.dhead h4{margin:0;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.dhead .sub{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.dcard .kv{margin:10px 0 0}
+.dcard .olast{margin-top:8px}
+.dot{width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,var(--ink) 22%,transparent);flex:none}
+.dot.on{background:#3fa64a;box-shadow:0 0 0 4px color-mix(in srgb,#3fa64a 22%,transparent)}
+.dot.off{background:var(--crit);box-shadow:0 0 0 4px color-mix(in srgb,var(--crit) 22%,transparent)}
+.dfound{display:grid;gap:8px}
+.drow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.drow .tm{white-space:normal;overflow-wrap:anywhere}
+.s-dev{background:var(--b)}
+dialog textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 10px;font-size:16px;color:var(--ink);font:inherit;resize:vertical;min-height:64px}
+dialog .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+dialog .chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+dialog .chk input{width:20px;height:20px}
+dialog .hint{font-size:12px;color:var(--mute);margin:-6px 0 10px}
 </style>
 <style>
 .setup{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:22px}
@@ -274,6 +298,7 @@ td.r,th.r{text-align:right}
 </section>
 <section id="v-orders-mini"><div class="ostrip" id="ostrip"></div></section>
 <section id="v-sync-mini"><div class="ostrip" id="syncstrip"></div></section>
+<section id="v-dev-mini"><div class="ostrip" id="devstrip"></div></section>
 <section id="v-orders" hidden>
   <div class="listhead"><h2>ออร์เดอร์ซัพพลายเออร์</h2><button class="btn dark" id="newOrderBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เปิดออร์เดอร์</button></div>
   <div class="ogrid" id="ogrid"></div>
@@ -281,6 +306,13 @@ td.r,th.r{text-align:right}
 <section id="v-nas" hidden><div class="listhead"><h2>NAS Synology</h2></div><div class="grid3" id="nasCards"></div>
   <div class="listhead" style="margin-top:26px" id="sync"><h2>ซิงก์ Google Drive → NAS</h2><a class="btn" href="#settings">ตั้งค่า / เพิ่มงาน</a></div>
   <div class="sgrid" id="syncCards"></div></section>
+<section id="v-devices" hidden>
+  <div class="listhead"><h2>อุปกรณ์เครือข่าย</h2><button class="btn" id="devCheck">ตรวจตอนนี้</button><button class="btn dark" id="devScan"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>สแกนหาอุปกรณ์</button></div>
+  <p class="help" id="devHelp"></p>
+  <div id="devGroups"></div>
+  <div class="listhead" style="margin-top:24px"><h2 id="devFoundTitle">เจอในวงแลน ยังไม่ได้เพิ่ม</h2><button class="btn" id="devAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>เพิ่มเอง</button></div>
+  <div class="dfound" id="devFound"></div>
+</section>
 <section id="v-web" hidden>
   <div class="listhead"><h2>เว็บไซต์และเว็บแอป</h2></div>
   <div class="box scroll"><table><thead><tr><th>ระบบ</th><th>สถานะ</th><th class="r">ความเร็ว</th><th class="r">SSL เหลือ</th><th class="r">Error 24 ชม.</th><th>เวอร์ชัน</th></tr></thead><tbody id="sites"></tbody></table></div>
@@ -349,9 +381,25 @@ dialog .acts{justify-content:flex-end;margin-top:6px}
 body[data-view=settings] .side{display:none}
 body[data-view=settings] .app{grid-template-columns:200px minmax(0,1fr)}
 @media (max-width:1180px){body[data-view=settings] .app{grid-template-columns:72px minmax(0,1fr)}}
-@media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
+@media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=devices] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
 @media (max-width:440px){.cards{gap:8px}.card{min-height:0;padding:12px;border-radius:16px}.card h2{font-size:15px;margin-bottom:4px}.stats{gap:12px}.stats b{font-size:19px}.ph-x,.sysdots .ok{display:none}.mailtop{font-size:12px;padding:6px 8px}.mailtop span{display:none}.sysdots span{font-size:11px}.week{height:52px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
 </style>
+<dialog id="devDlg"><form id="devForm">
+  <h2 id="devDlgTitle">เพิ่มอุปกรณ์</h2>
+  <label>ชื่อ<input id="dName" required maxlength="60" placeholder="เช่น เราเตอร์หลัก, ไวไฟชั้น 2"></label>
+  <label>ประเภท<select id="dType"><option value="router">เราเตอร์</option><option value="wifi">ไวไฟ (ตัวกระจายสัญญาณ)</option><option value="switch">สวิตช์/ฮับ</option><option value="computer">คอมพิวเตอร์</option><option value="other">อื่นๆ</option></select></label>
+  <div class="two"><label>ยี่ห้อ<input id="dBrand" maxlength="60" placeholder="TP-Link"></label><label>รุ่น<input id="dModel" maxlength="80" placeholder="Archer C6"></label></div>
+  <div class="two"><label>ที่ตั้ง<input id="dLoc" maxlength="80" placeholder="ห้องเซิร์ฟเวอร์"></label><label>หมดประกัน<input id="dWarranty" type="date"></label></div>
+  <label>IP<input id="dIp" maxlength="15" inputmode="decimal" placeholder="192.168.1.1"></label>
+  <p class="hint">สวิตช์ธรรมดาที่ไม่มี IP ปล่อยว่างได้ จะเก็บไว้เป็นรายการแต่ไม่มีไฟสถานะ</p>
+  <label>พอร์ตที่ใช้ตรวจ (ไม่บังคับ)<input id="dPorts" maxlength="40" inputmode="numeric" placeholder="เช่น 80, 443"></label>
+  <label id="dRemoteWrap">พอร์ตรีโมท<input id="dRemote" maxlength="5" inputmode="numeric" placeholder="3389"></label>
+  <p class="hint" id="dRemoteHint">Remote Desktop ของ Windows ใช้ 3389 ถ้าใช้ AnyDesk หรือ TeamViewer ปล่อยว่าง</p>
+  <label class="chk"><input type="checkbox" id="dAlert" checked>แจ้ง Telegram เมื่อหลุดเกิน <span id="dMin">5</span> นาที</label>
+  <label>โน้ต<textarea id="dNote" maxlength="500" placeholder="เช่น รหัสเข้าหน้าตั้งค่าอยู่ที่ไหน ใครดูแล"></textarea></label>
+  <input type="hidden" id="dMac"><input type="hidden" id="dId">
+  <div class="acts"><button type="button" class="btn red" id="dDel" style="margin-right:auto">ลบ</button><button type="button" class="btn" id="dCancel">ยกเลิก</button><button class="btn dark">บันทึก</button></div>
+</form></dialog>
 <dialog id="orderDlg"><form id="orderForm">
   <h2 id="orderDlgTitle">เปิดออร์เดอร์ใหม่</h2>
   <label>ซัพพลายเออร์<input id="oSupplier" required maxlength="80" placeholder="เช่น โรงงานสมใจการ์เมนต์"></label>
@@ -410,6 +458,7 @@ const ICON = {
   manual: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
   vps: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
 };
+ICON.dev = '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9.5a5 5 0 0 1 8 0M5.5 7a8.5 8.5 0 0 1 13 0M12 13v-1"/>';
 const svg = (k) => `<svg class="i" viewBox="0 0 24 24">${ICON[k] || ICON.app}</svg>`;
 
 let data = null, demo = false, view = 'overview', filter = 'all', open = null, selDate = TODAY, calMonth = TODAY.slice(0, 7);
@@ -465,6 +514,7 @@ function demoData() {
 // ---------- จัดหมวดของงาน ----------
 function srcKey(t) {
   if (t.source === 'email' || t.source === 'manual' || t.source === 'order') return t.source;
+  if (t.kind === 'device') return 'dev';
   if (/^NAS/.test(t.system)) return 'nas';
   if (t.system === 'VPS') return 'vps';
   return data.wordpress.some((w) => w.name === t.system) ? 'web' : 'app';
@@ -480,7 +530,7 @@ function filtered() {
   const q = $('q').value.trim().toLowerCase();
   return data.tasks.filter((t) => {
     if (view === 'mail' && t.source !== 'email') return false;
-    if (['nas', 'web', 'orders', 'settings'].includes(view)) return false;
+    if (['nas', 'devices', 'web', 'orders', 'settings'].includes(view)) return false;
     const n = diff(TODAY, t.due);
     if (filter === 'late' && n >= 0) return false;
     if (filter === 'today' && n > 0) return false;
@@ -524,13 +574,15 @@ function render() {
   $('vpsHost').textContent = v ? v.hostname : '';
   $('vpsMini').innerHTML = v ? [['CPU', v.cpuPct, `${v.cpus} คอร์`], ['แรม', v.ram.pct, gb(v.ram.used) + ' / ' + gb(v.ram.total)], ['ดิสก์', v.disk ? v.disk.pct : 0, v.disk ? gb(v.disk.used) + ' / ' + gb(v.disk.total) : '']].map(([k, p, s]) => `<div><span>${k} ${p}%</span><span>${s}</span><u><i style="width:${p}%"></i></u></div>`).join('') : '';
 
-  renderList(); renderCal(); renderNas(); renderWeb(); renderOrders(); renderSync(); renderSetup();
+  renderList(); renderCal(); renderNas(); renderWeb(); renderOrders(); renderSync(); renderSetup(); renderDevices();
 }
 
 function renderList() {
   document.body.dataset.view = view;
   $('v-settings').hidden = view !== 'settings';
-  const showList = !['nas', 'web', 'orders', 'settings'].includes(view);
+  const showList = !['nas', 'devices', 'web', 'orders', 'settings'].includes(view);
+  $('v-devices').hidden = view !== 'devices';
+  $('v-dev-mini').hidden = view !== 'overview';
   $('v-orders').hidden = view !== 'orders';
   $('v-orders-mini').hidden = view !== 'overview';
   $('v-sync-mini').hidden = view !== 'overview';
@@ -552,7 +604,7 @@ function renderList() {
 function taskHtml(t) {
   const k = srcKey(t);
   const isOpen = open === t.id;
-  const act = !t.action ? '' : t.action.type === 'link' ? `<a class="btn dark" href="${esc(t.action.url)}" target="_blank" rel="noopener">${esc(t.action.label)}</a>` : t.action.type === 'order' ? `<button class="btn dark" data-prog="${esc(t.action.id)}">${esc(t.action.label)}</button><button class="btn" data-ask="${esc(t.action.id)}">ข้อความถามซัพ</button>` : `<button class="btn dark" data-a="wp" data-id="${esc(t.id)}">${esc(t.action.label)}</button>`;
+  const act = !t.action ? '' : t.action.type === 'link' ? `<a class="btn dark" href="${esc(t.action.url)}"${String(t.action.url).startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${esc(t.action.label)}</a>` : t.action.type === 'order' ? `<button class="btn dark" data-prog="${esc(t.action.id)}">${esc(t.action.label)}</button><button class="btn" data-ask="${esc(t.action.id)}">ข้อความถามซัพ</button>` : `<button class="btn dark" data-a="wp" data-id="${esc(t.id)}">${esc(t.action.label)}</button>`;
   const why = t.dueAuto ? (t.source === 'email' ? 'ตั้งอัตโนมัติ (ไม่พบวันที่ในอีเมล)' : 'ตั้งอัตโนมัติตามความเร่งด่วน') : t.fromText || t.dueFromText ? 'อ่านจากข้อความในอีเมล' : 'ตั้งเอง';
   return `<div class="task"><button class="row" data-open="${esc(t.id)}" aria-expanded="${isOpen}"><span class="ico s-${k}">${svg(k)}</span><span><span class="tt">${esc(t.title)}</span><span class="tm" style="display:block"><span class="lv ${t.level}"></span>${esc(t.system)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></span>${dueChip(t)}</button>
   ${isOpen ? `<div class="more">${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.reopened ? '<p class="note">กดว่าเสร็จแล้ว แต่ระบบยังตรวจเจออยู่</p>' : ''}
@@ -699,6 +751,142 @@ function renderNas() {
       <div>${disks}</div><div class="acts" style="margin-top:12px"><a class="btn dark" href="${esc(x.links.update)}" target="_blank" rel="noopener">อัปเดต DSM</a><a class="btn" href="${esc(x.links.cloudSync)}" target="_blank" rel="noopener">Cloud Sync</a><a class="btn" href="${esc(x.links.backup)}" target="_blank" rel="noopener">Backup</a></div></div>`;
   }).join('');
 }
+
+// ---------- อุปกรณ์เครือข่าย ----------
+const DTYPES = [['router', 'เราเตอร์'], ['wifi', 'ไวไฟ'], ['switch', 'สวิตช์/ฮับ'], ['computer', 'คอมพิวเตอร์'], ['other', 'อื่นๆ']];
+const DTYPE_NAME = Object.fromEntries(DTYPES);
+const REMOTE_NAME = { 3389: 'Remote Desktop', 5900: 'VNC', 22: 'SSH' };
+const dur = (t) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 60000)); return m < 60 ? `${m} นาที` : m < 1440 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${Math.floor(m / 1440)} วัน`; };
+const shortBrand = (v) => String(v || '').replace(/[,(].*$/, '').replace(/\s+(inc|incorporated|ltd|co|corp|corporation|technologies|technology|electronics|international|limited|communications|networks)\b.*$/i, '').trim();
+function devState(d) {
+  const st = d.st || {};
+  if (!d.ip) return ['', 'ไม่ได้ตรวจ (ไม่มี IP)'];
+  if (st.online === true) return ['on', `ออนไลน์${st.since ? ` · ${dur(st.since)}` : ''}${st.how === 'arp' ? ' (ตอบ ARP)' : ''}`];
+  if (st.online === false) return ['off', `ไม่ตอบมา ${dur(st.offlineSince || st.since)}${st.lastSeen ? ` · เห็นล่าสุด ${dsWhen(st.lastSeen)}` : ''}`];
+  return ['', 'รอตรวจรอบแรก'];
+}
+function devCard(d) {
+  const st = d.st || {};
+  const [cls, txt] = devState(d);
+  let warranty = '';
+  if (d.warranty) { const n = diff(TODAY, d.warranty); warranty = `<dt>ประกัน</dt><dd>${n < 0 ? '<span class="tag bad">หมดแล้ว</span> ' : n <= 30 ? `<span class="tag warn">เหลือ ${n} วัน</span> ` : ''}ถึง ${esc(thShort(d.warranty))} ${esc(d.warranty.slice(0, 4))}</dd>`; }
+  let remote = '';
+  if (d.type === 'computer') remote = `<dt>รีโมท</dt><dd>${!d.remotePort ? '<span class="auto">ยังไม่ได้ตั้งพอร์ต</span>' : st.remoteOk === true ? `<span class="tag good">เข้าได้</span> พอร์ต ${d.remotePort}${REMOTE_NAME[d.remotePort] ? ` (${REMOTE_NAME[d.remotePort]})` : ''}` : st.remoteOk === false ? `<span class="tag bad">ไม่ตอบ</span> พอร์ต ${d.remotePort}` : '<span class="auto">รอตรวจ</span>'}</dd>`;
+  const sub = [[d.brand, d.model].filter(Boolean).join(' '), d.vendor && !d.brand ? shortBrand(d.vendor) : ''].filter(Boolean).join(' · ');
+  return `<div class="dcard ${cls}"><div class="dhead"><span class="dot ${cls}" role="img" aria-label="${cls === 'on' ? 'ออนไลน์' : cls === 'off' ? 'หลุด' : 'ไม่ได้ตรวจ'}"></span><div><h4>${esc(d.name)}</h4>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><button class="btn" data-devedit="${esc(d.id)}">แก้ไข</button></div>
+    <dl class="kv"><dt>สถานะ</dt><dd class="${cls === 'off' ? 'bad-t' : ''}">${esc(txt)}</dd>${d.ip ? `<dt>IP</dt><dd>${esc(d.ip)}${d.mac ? ` <span class="auto">${esc(d.mac)}</span>` : ''}</dd>` : ''}${d.location ? `<dt>ที่ตั้ง</dt><dd>${esc(d.location)}</dd>` : ''}${warranty}${remote}${d.alert === false && d.ip ? '<dt>แจ้งเตือน</dt><dd class="auto">ปิดไว้</dd>' : ''}</dl>
+    ${d.note ? `<p class="olast">${esc(d.note)}</p>` : ''}</div>`;
+}
+let devShowIgnored = false, devPoll = null;
+function renderDevices() {
+  const D = data.devices || { list: [], scan: { found: [] }, offlineMinutes: 5 };
+  const list = D.list || [];
+  const sc = D.scan || { found: [] };
+  const off = list.filter((d) => d.ip && d.st && d.st.online === false);
+  const watched = list.filter((d) => d.ip);
+  $('devCount').textContent = off.length || '';
+  // หน้าแรก: แถบสรุป
+  $('devstrip').innerHTML = list.length ? `<h2>อุปกรณ์เครือข่าย <a href="#devices">ดูทั้งหมด</a></h2><a class="omini" href="#devices" style="color:inherit;text-decoration:none"><span class="ico s-dev">${svg('dev')}</span><span style="min-width:0"><span class="tt">ออนไลน์ ${watched.length - off.length} จาก ${watched.length} ตัว</span><span class="tm" style="display:block">${off.length ? 'หลุด: ' + esc(off.map((d) => d.name).join(', ')) : 'ทุกตัวตอบปกติ'}</span></span><span class="pill ${off.length ? 'late' : ''}">${off.length ? `หลุด ${off.length}` : 'ปกติ'}</span></a>` : '';
+  // คำอธิบาย + สถานะการสแกน
+  const scanTxt = sc.running ? `<b><span class="spin">⟳</span> กำลังสแกนวงแลน…</b> อาจใช้เวลาสักครู่`
+    : sc.error ? `<span class="bad-t">สแกนไม่สำเร็จ: ${esc(sc.error)}</span>`
+    : sc.at ? `สแกนล่าสุด ${ago(sc.at)} · วงแลน ${esc((sc.subnets || []).join(', '))}` : 'ยังไม่ได้สแกน กด "สแกนหาอุปกรณ์" เพื่อหาทุกเครื่องในวงแลนเดียวกับ NAS';
+  $('devHelp').innerHTML = `${scanTxt}<br>ตรวจทุกนาทีแบบอ่านอย่างเดียว ไม่เข้าไปแก้ค่าในอุปกรณ์ · แจ้ง Telegram เมื่อหลุดเกิน ${D.offlineMinutes || 5} นาที และเมื่อกลับมา`;
+  $('devScan').disabled = !!sc.running;
+  // กลุ่มตามประเภท
+  $('devGroups').innerHTML = list.length ? DTYPES.map(([k, w]) => {
+    const g = list.filter((d) => d.type === k);
+    if (!g.length) return '';
+    const gw = g.filter((d) => d.ip);
+    const on = gw.filter((d) => d.st && d.st.online === true).length;
+    return `<div class="dgroup"><h3>${w}<span>${gw.length ? `ออนไลน์ ${on}/${gw.length}` : `${g.length} ตัว`}</span></h3><div class="dgrid">${g.map(devCard).join('')}</div></div>`;
+  }).join('') : '<div class="empty">ยังไม่มีอุปกรณ์ในรายการ กด "สแกนหาอุปกรณ์" แล้วกด "เพิ่ม" ที่ตัวที่ต้องการดูแล</div>';
+  // ที่เจอแต่ยังไม่ได้เพิ่ม
+  const found = sc.found || [];
+  const shown = found.filter((f) => devShowIgnored || !f.ignored);
+  const nIgn = found.filter((f) => f.ignored).length;
+  $('devFoundTitle').textContent = found.length ? `เจอในวงแลน ยังไม่ได้เพิ่ม (${found.length - nIgn})` : 'เพิ่มอุปกรณ์';
+  $('devFound').innerHTML = (shown.length ? shown.map((f) => {
+    const title = f.hostname || (f.gateway ? 'เกตเวย์ (น่าจะเป็นเราเตอร์)' : f.randomMac ? 'มือถือหรือแท็บเล็ต (MAC สุ่ม)' : shortBrand(f.vendor) || 'ไม่ทราบชื่อ');
+    const bits = [f.ip, f.vendor ? shortBrand(f.vendor) : f.randomMac ? '' : 'ไม่ทราบยี่ห้อ', f.open && f.open.length ? `พอร์ต ${f.open.join(', ')}` : '', f.mac].filter(Boolean);
+    return `<div class="drow"><span class="ico s-dev">${svg('dev')}</span><span style="min-width:0"><span class="tt">${esc(title)} <span class="tag">${esc(DTYPE_NAME[f.type] || 'อื่นๆ')}</span></span><span class="tm" style="display:block">${esc(bits.join(' · '))}</span></span><span class="acts">${f.ignored ? `<button class="btn" data-devunign="${esc(f.mac)}">เลิกซ่อน</button>` : `${f.mac ? `<button class="btn" data-devign="${esc(f.mac)}">ซ่อน</button>` : ''}<button class="btn dark" data-devadd="${esc(f.ip)}">เพิ่ม</button>`}</span></div>`;
+  }).join('') : (sc.at && !sc.running ? '<div class="empty">ทุกเครื่องที่เจออยู่ในรายการแล้ว</div>' : '')) + (nIgn ? `<p class="auto" style="margin:4px 0 0"><button class="btn" id="devIgnToggle">${devShowIgnored ? 'ซ่อนรายการที่ซ่อนไว้' : `แสดงที่ซ่อนไว้ ${nIgn} เครื่อง`}</button></p>` : '');
+  if (sc.running && !demo) { clearTimeout(devPoll); devPoll = setTimeout(pollDevices, 3000); }
+}
+async function pollDevices() {
+  try { const r = await fetch('api/devices'); if (r.ok) { data.devices = await r.json(); renderDevices(); } } catch (_) {}
+}
+function openDevDlg(d) {
+  const dl = $('devDlg');
+  $('devDlgTitle').textContent = d.id ? 'แก้ไขอุปกรณ์' : 'เพิ่มอุปกรณ์';
+  $('dId').value = d.id || ''; $('dMac').value = d.mac || '';
+  $('dName').value = d.name || ''; $('dType').value = d.type || 'other';
+  $('dBrand').value = d.brand || ''; $('dModel').value = d.model || ''; $('dLoc').value = d.location || '';
+  $('dWarranty').value = d.warranty || ''; $('dIp').value = d.ip || '';
+  $('dPorts').value = (d.ports || []).join(', '); $('dRemote').value = d.remotePort || '';
+  $('dAlert').checked = d.alert !== false; $('dNote').value = d.note || '';
+  $('dMin').textContent = (data.devices && data.devices.offlineMinutes) || 5;
+  $('dDel').hidden = !d.id;
+  devTypeChange();
+  dl.showModal();
+}
+function devTypeChange() { const c = $('dType').value === 'computer'; $('dRemoteWrap').hidden = !c; $('dRemoteHint').hidden = !c; }
+function devFromFound(f) {
+  const pref = [80, 443, 22, 53, 8080, 8443, 23];
+  const ports = pref.filter((p) => (f.open || []).includes(p)).slice(0, 2);
+  const remote = f.type === 'computer' ? [3389, 5900].find((p) => (f.open || []).includes(p)) || '' : '';
+  return { name: f.hostname || (f.gateway ? 'เราเตอร์หลัก' : ''), type: f.type, brand: shortBrand(f.vendor), ip: f.ip, mac: f.mac, ports, remotePort: remote, alert: true };
+}
+async function devApi(path, body, msg) {
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะทำทันที'); return null; }
+  try { const j = await api('api/devices/' + path, body); data.devices = j.devices; renderDevices(); if (msg) toast(msg); return j; }
+  catch (e) { toast('ไม่สำเร็จ: ' + e.message); return null; }
+}
+function demoDevices() {
+  const now = Date.now(), iso = (m) => new Date(now - m * 60000).toISOString();
+  return { offlineMinutes: 5, vendorDb: true, list: [
+    { id: 'x1', name: 'เราเตอร์หลัก', type: 'router', brand: 'TP-Link', model: 'ER605', ip: '192.168.3.1', mac: 'f4:f2:6d:11:22:33', location: 'ตู้แร็คชั้น 1', warranty: addD(TODAY, 220), ports: [80], alert: true, st: { online: true, since: iso(4300) } },
+    { id: 'x2', name: 'ไวไฟชั้น 2', type: 'wifi', brand: 'Ubiquiti', model: 'U6 Lite', ip: '192.168.3.21', mac: '74:83:c2:aa:bb:cc', location: 'เพดานห้องประชุม', warranty: addD(TODAY, 18), ports: [443], alert: true, st: { online: false, offlineSince: iso(12), since: iso(12), lastSeen: iso(13) } },
+    { id: 'x3', name: 'ไวไฟหน้าร้าน', type: 'wifi', brand: 'Tenda', model: 'MW6', ip: '192.168.2.5', mac: '', location: 'หน้าร้าน', ports: [80], alert: true, st: { online: true, since: iso(900) } },
+    { id: 'x4', name: 'สวิตช์ 16 พอร์ต', type: 'switch', brand: 'TP-Link', model: 'TL-SG116', ip: '', location: 'ตู้แร็คชั้น 1', note: 'สวิตช์ธรรมดา ไม่มี IP', alert: true, st: {} },
+    { id: 'x5', name: 'คอม Dell (รีโมท)', type: 'computer', brand: 'Dell', model: 'OptiPlex 7090', ip: '192.168.3.50', mac: '00:14:22:01:02:03', location: 'ห้องบัญชี', warranty: addD(TODAY, -10), ports: [445], remotePort: 3389, alert: true, note: 'เปิดไว้ตลอดสำหรับรีโมทจากข้างนอก', st: { online: true, since: iso(2000), remoteOk: true } },
+  ], scan: { running: false, at: iso(30), subnets: ['192.168.3.0/24', '192.168.2.0/24'], found: [
+    { ip: '192.168.3.30', mac: '00:11:32:aa:bb:cc', vendor: 'Synology Incorporated', hostname: 'NAS-Home', open: [80, 443, 22], type: 'other' },
+    { ip: '192.168.3.77', mac: 'da:11:22:33:44:55', vendor: '', randomMac: true, hostname: '', open: [], type: 'other' },
+    { ip: '192.168.2.2', mac: '60:32:b1:00:11:22', vendor: 'TP-LINK TECHNOLOGIES CO.,LTD.', hostname: '', open: [80], type: 'other' },
+  ] } };
+}
+document.addEventListener('click', (ev) => {
+  const e1 = ev.target.closest('[data-devedit]');
+  if (e1) { const d = (data.devices.list || []).find((x) => x.id === e1.dataset.devedit); if (d) openDevDlg(d); return; }
+  const a1 = ev.target.closest('[data-devadd]');
+  if (a1) { const f = (data.devices.scan.found || []).find((x) => x.ip === a1.dataset.devadd); if (f) openDevDlg(devFromFound(f)); return; }
+  const i1 = ev.target.closest('[data-devign]');
+  if (i1) { devApi('ignore', { mac: i1.dataset.devign, on: true }, 'ซ่อนแล้ว'); return; }
+  const u1 = ev.target.closest('[data-devunign]');
+  if (u1) { devApi('ignore', { mac: u1.dataset.devunign, on: false }, 'เลิกซ่อนแล้ว'); return; }
+  if (ev.target.closest('#devIgnToggle')) { devShowIgnored = !devShowIgnored; renderDevices(); }
+});
+$('devScan').addEventListener('click', async () => {
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะสแกนทุก IP ในวงแลนเดียวกับ NAS'); return; }
+  const j = await devApi('scan', {}, 'เริ่มสแกนแล้ว');
+  if (j) { clearTimeout(devPoll); devPoll = setTimeout(pollDevices, 3000); }
+});
+$('devCheck').addEventListener('click', () => devApi('check', {}, 'ตรวจครบแล้ว'));
+$('devAdd').addEventListener('click', () => openDevDlg({ type: 'other', alert: true }));
+$('dType').addEventListener('change', devTypeChange);
+$('dCancel').addEventListener('click', () => $('devDlg').close());
+$('dDel').addEventListener('click', async () => {
+  if (!confirm('ลบอุปกรณ์นี้ออกจากรายการ? (ไม่มีผลกับตัวอุปกรณ์)')) return;
+  if (await devApi('remove', { id: $('dId').value }, 'ลบแล้ว')) $('devDlg').close();
+  else if (demo) $('devDlg').close();
+});
+$('devForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = { id: $('dId').value || undefined, mac: $('dMac').value, name: $('dName').value, type: $('dType').value, brand: $('dBrand').value, model: $('dModel').value, location: $('dLoc').value, warranty: $('dWarranty').value, ip: $('dIp').value.trim(), ports: $('dPorts').value, remotePort: $('dRemote').value, alert: $('dAlert').checked, note: $('dNote').value };
+  if (demo) { $('devDlg').close(); toast('ตัวอย่าง: ในระบบจริงจะบันทึกและตรวจสถานะทันที'); return; }
+  if (await devApi('save', b, 'บันทึกแล้ว กำลังตรวจสถานะ')) { $('devDlg').close(); setTimeout(pollDevices, 4000); }
+});
 
 function syncPill(j) {
   const st = j.status;
@@ -1119,7 +1307,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-due]');
   if (el && el.value) setTask(el.dataset.due, { due: el.value }, 'เปลี่ยนวันกำหนดเป็น ' + thShort(el.value));
 });
-$('q').addEventListener('input', () => { if (['nas', 'web', 'orders', 'settings'].includes(view)) { location.hash = 'tasks'; } renderList(); });
+$('q').addEventListener('input', () => { if (['nas', 'devices', 'web', 'orders', 'settings'].includes(view)) { location.hash = 'tasks'; } renderList(); });
 $('prevM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); });
 $('nextM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m, 1)).slice(0, 7); renderCal(); });
 // ปุ่มสลับโหมดสี: ตามเครื่อง → สว่าง (ครีม) → มืด
@@ -1184,7 +1372,7 @@ $('tg').addEventListener('click', async () => {
 
 function route() {
   const h = location.hash.slice(1);
-  view = ['overview', 'tasks', 'orders', 'nas', 'web', 'mail', 'settings'].includes(h) ? h : 'overview';
+  view = ['overview', 'tasks', 'orders', 'nas', 'devices', 'web', 'mail', 'settings'].includes(h) ? h : 'overview';
   filter = 'all'; open = null;
   if (data) render();
   if (view === 'settings') loadSettings();
@@ -1199,7 +1387,7 @@ async function load(force) {
     if (force) toast('ตรวจครบทุกระบบแล้ว');
     if (!data.updatedAt) setTimeout(() => load(false), 4000);
   } catch (_) {
-    if (!data || demo) { demo = true; data = demoData(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); $('demo').hidden = false; if (view === 'settings') setTimeout(loadSettings, 0); }
+    if (!data || demo) { demo = true; data = demoData(); data.devices = demoDevices(); data.orders.forEach((o) => { o.calc = calcOrder(o); }); rebuildDemoOrderTasks(); $('demo').hidden = false; if (view === 'settings') setTimeout(loadSettings, 0); }
   }
   render();
 }
