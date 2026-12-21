@@ -817,7 +817,11 @@ function renderSettings() {
 
   <div class="box" id="set-update"><h3>6. อัปเดตแดชบอร์ด <span id="verTag"></span></h3>
     <div class="help" id="verInfo">กำลังเช็กเวอร์ชัน…</div>
-    <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div></div>
+    <div class="acts"><button class="btn dark" id="updateBtn" data-save="update">อัปเดตเป็นเวอร์ชันล่าสุด</button></div>
+    <div id="bkBody" class="help" style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px"><b>สำรองข้อมูล (ใช้ตอนย้ายเครื่อง)</b><br>รวมค่าตั้งค่า บัญชี Google งาน ออร์เดอร์ รูป และประวัติซิงก์ไว้ในไฟล์เดียว ไฟล์นี้มีรหัสผ่านทั้งหมด เก็บไว้ที่ส่วนตัวเท่านั้น
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><select id="bkNas"></select><input id="bkDir" placeholder="/โฟลเดอร์แชร์/ops-dashboard-backup" style="flex:1;min-width:200px"></div>
+      <div class="acts"><button class="btn dark" data-save="backupNas">ส่งไฟล์สำรองเข้า NAS</button> <button class="btn" data-save="backupDl">ดาวน์โหลดไฟล์สำรอง</button></div>
+      <div id="bkOut"></div></div></div>
 
   <div class="box" id="set-drivesync"><h3>7. ซิงก์ Google Drive → NAS <span id="dsTag"></span></h3><div id="dsBody" class="help">กำลังโหลด…</div></div>
   <div class="box" id="set-summary"><h3>8. สรุปอีเมลด้วย Claude ${S.summaryIsDefault === false ? '<span class="tag good">ปรับเองแล้ว</span>' : ''}</h3><div class="help">
@@ -825,6 +829,7 @@ function renderSettings() {
     <label style="display:grid;gap:4px">บทบาทและรูปแบบสรุป (แก้ได้)<textarea id="sumPersona" rows="11" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink)">${esc(S.summaryPersona || '')}</textarea></label>
     <div class="acts" style="margin-top:8px"><button class="btn dark" data-save="summary">บันทึก</button><button class="btn" data-save="summaryReset">คืนค่าเริ่มต้น</button></div></div></div>`;
   loadVersion();
+  loadBackup();
   loadDriveSync();
 }
 
@@ -908,6 +913,33 @@ async function dsTest(btn) {
   btn.disabled = false;
 }
 
+async function loadBackup() {
+  if (demo || !$('bkNas')) return;
+  try {
+    const b = await (await fetch('api/system/backup')).json();
+    $('bkNas').innerHTML = (b.nas || []).map((n) => `<option value="${esc(n.id)}"${n.id === b.nasId ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+    if (!$('bkDir').value) $('bkDir').value = b.dir || '';
+  } catch (_) {}
+}
+
+async function runBackup(what, btn) {
+  if (demo) { toast('ตัวอย่าง: ในระบบจริงจะสร้างไฟล์สำรอง'); return; }
+  const out = $('bkOut'); btn.disabled = true; out.innerHTML = 'กำลังสร้างไฟล์สำรอง…';
+  try {
+    if (what === 'backupNas') {
+      const r = await api('api/system/backup/nas', { nasId: $('bkNas').value, dir: $('bkDir').value });
+      out.innerHTML = `<span class="ok-t">✓ ส่งเข้า ${esc(r.nas)} แล้ว: ${esc(r.path)} (${Math.round(r.size / 1024).toLocaleString('th-TH')} KB)</span>`;
+    } else {
+      const r = await fetch('api/system/backup/download', { method: 'POST', headers: { 'X-Requested-With': 'ops-dashboard' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const name = ((r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || 'ops-dashboard-backup.tgz';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      out.innerHTML = `<span class="ok-t">✓ ดาวน์โหลด ${esc(name)} แล้ว</span>`;
+    }
+  } catch (e) { out.innerHTML = `<span class="bad-t">✗ ${esc(e.message)}</span>`; }
+  btn.disabled = false;
+}
+
 async function loadVersion() {
   if (demo) { $('verInfo').textContent = 'ตัวอย่าง: ในระบบจริงจะบอกว่ามีเวอร์ชันใหม่หรือไม่ แล้วกดอัปเดตได้เลย'; return; }
   try {
@@ -949,6 +981,7 @@ async function saveSettings(what, btn) {
     return;
   }
   if (what === 'update') { runUpdate(btn); return; }
+  if (what === 'backupNas' || what === 'backupDl') { runBackup(what, btn); return; }
   if (what === 'dsClient') {
     if (demo) { toast('ตัวอย่าง: ในระบบจริงจะบันทึกทันที'); return; }
     let v = $('dsCsec1').value.trim();

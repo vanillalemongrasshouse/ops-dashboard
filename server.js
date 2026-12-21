@@ -11,6 +11,7 @@ const { createSettings } = require('./lib/settings');
 const { zip } = require('./lib/zip');
 const { createUpdater } = require('./lib/updater');
 const { createDriveSync } = require('./lib/drivesync');
+const { createBackup } = require('./lib/backup');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -24,6 +25,7 @@ const settings = createSettings(config, CONFIG_PATH);
 const driveSync = createDriveSync(config, DATA_DIR, () => settings.save());
 const collector = createCollector(config, store, { extraTasks: () => driveSync.tasks() });
 const updater = createUpdater(__dirname, DATA_DIR, config.updateRepo || 'vanillalemongrasshouse/ops-dashboard');
+const backup = createBackup(CONFIG_PATH, DATA_DIR);
 const PUBLIC = path.join(__dirname, 'public');
 const PHOTOS = path.join(path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, 'data', 'state.json')), 'photos');
 
@@ -124,6 +126,22 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return send(res, 400, { ok: false, message: e.message });
       }
+    }
+    // สำรองค่าตั้งค่าและข้อมูล: ดาวน์โหลด หรือส่งเข้า NAS (ใช้ตอนย้ายเครื่อง)
+    if (url.pathname === '/api/system/backup' && req.method === 'GET') return send(res, 200, { ok: true, nas: settings.view().nas.map((n) => ({ id: n.id, name: n.name })), ...driveSync.backupDefault() });
+    if (url.pathname === '/api/system/backup/download' && req.method === 'POST') {
+      const b = await backup.make();
+      try {
+        res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${b.name}"`, 'Cache-Control': 'no-store' });
+        return res.end(fs.readFileSync(b.file));
+      } finally { fs.unlinkSync(b.file); }
+    }
+    if (url.pathname === '/api/system/backup/nas' && req.method === 'POST') {
+      const body = await readBody(req);
+      let b = null;
+      try { b = await backup.make(); return send(res, 200, { ok: true, size: b.size, ...(await driveSync.putFile(body.nasId, b.file, body.dir)) }); }
+      catch (e) { return send(res, 400, { ok: false, message: e.message }); }
+      finally { if (b) try { fs.unlinkSync(b.file); } catch (_) {} }
     }
     if (url.pathname === '/api/system/update' && req.method === 'POST') {
       try { return send(res, 200, await updater.update()); } catch (e) { return send(res, 500, { ok: false, message: e.message }); }
