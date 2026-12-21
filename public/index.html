@@ -91,41 +91,52 @@ h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin
   <p class="demo" id="demo" hidden>ข้อมูลตัวอย่าง: เมื่อติดตั้งบน VPS หน้านี้จะแสดงสถานะจริงและอีเมลจริง</p>
 
 <style>
-.cards{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:22px}
-.card{border-radius:20px;padding:16px 18px;color:var(--on);position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column}
-.card h2{font-size:17px;margin:0 0 8px;font-weight:600}
-.card .shape{position:absolute;right:-14px;bottom:-16px;width:96px;height:96px;opacity:.55;pointer-events:none}
+.now{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 14px 10px;margin-bottom:18px}
+.now.calm{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.nowhead{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.nowhead h2{font-size:19px;margin:0;font-weight:600;margin-right:auto}
+.nowhead .cnt{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--crit);color:#fff;white-space:nowrap}
+.now.calm .nowhead .cnt{background:var(--ok);color:var(--bg)}
+.now .tasks{gap:6px}
+.now .task{background:var(--bg)}
+.nowall{display:block;width:100%;margin-top:8px;border:0;background:none;color:var(--mute);font-size:13.5px;min-height:40px;cursor:pointer;border-radius:12px}
+.nowall:hover{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
+.calmtxt{margin:0 2px 4px;font-size:14px;color:var(--mute)}
+.sumh{font-size:15px;margin:0 0 8px;font-weight:600;color:var(--mute)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.tile{border-radius:16px;padding:12px 14px;color:var(--on);text-decoration:none;display:flex;flex-direction:column;gap:2px;min-height:96px}
+.tile:focus-visible,.nasbox:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tile h3{font-size:13px;margin:0 0 2px;font-weight:600;opacity:.8}
+.tile b{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .lab{font-size:12.5px}
+.tile small{font-size:12px;opacity:.75;margin-top:auto;line-height:1.35}
 .c-y{background:var(--y)}.c-p{background:var(--p)}.c-g{background:var(--g)}.c-b{background:var(--b)}
-.stats{display:flex;gap:18px;flex-wrap:wrap;position:relative}
-.stats b{font-size:22px;font-weight:700;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
-.stats span{font-size:12px;opacity:.75}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:64px;margin-top:auto;padding-top:10px;position:relative;z-index:1}
-.week div{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;font-size:11px}
-.week i{display:block;width:10px;border-radius:5px;background:var(--on);min-height:4px}
-.week .now i{background:#fff;outline:2px solid var(--on)}
-.sysdots{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;position:relative;z-index:1}
-.sysdots span{font-size:12px;background:rgba(255,255,255,.55);border-radius:99px;padding:2px 9px 2px 7px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.sysdots span::before{content:"";width:7px;height:7px;border-radius:50%;background:#3d6b12}
-.sysdots .warn::before{background:#b06a00}.sysdots .critical::before{background:#c2264b}
-.mini{display:grid;gap:7px;margin-top:auto;position:relative;z-index:1}
+.nasbox{display:block;border-radius:16px;padding:12px 14px;color:var(--on);text-decoration:none;margin-bottom:22px}
+.nasbox h3{font-size:13px;margin:0 0 8px;font-weight:600;opacity:.8}
+.mini{display:grid;gap:7px;position:relative;z-index:1}
 .mini div{display:grid;grid-template-columns:minmax(0,1fr) max-content;font-size:12px;gap:2px 8px}
 .mini u{grid-column:1/3;height:6px;border-radius:3px;background:rgba(0,0,0,.14);text-decoration:none;overflow:hidden}
 .mini u i{display:block;height:100%;background:var(--on);border-radius:3px}
-.mailtop{font-size:13px;margin-top:auto;position:relative;z-index:1;background:rgba(255,255,255,.5);border-radius:12px;padding:8px 10px}
-.mailtop b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nasbox .mini{gap:10px}
+.nasbox .mini div{font-size:13.5px}
+.nasbox .mini u{height:8px;border-radius:4px}
+.nasbox .mini u i.hi{background:#b3261e}
+.nasbox .mini em{font-style:normal;font-weight:600;color:#9a1b37}
 </style>
 <section id="v-setup"></section>
 <section id="v-overview">
-  <div class="cards">
-    <div class="card c-y"><h2>งานตามกำหนด</h2><div class="stats" id="dueStats"></div><div class="week" id="week" aria-label="จำนวนงานแต่ละวันใน 7 วันข้างหน้า"></div>
-      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0 61 39 100 50 61 61 50 100 39 61 0 50 39 39Z" fill="#e3b92c"/></svg></div>
-    <div class="card c-p"><h2>สถานะระบบ</h2><div class="stats" id="sysStats"></div><div class="sysdots" id="sysdots"></div>
-      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C10 62 4 38 18 22c11-12 27-8 32 6 5-14 21-18 32-6 14 16 8 40-32 68Z" fill="#e48fbf"/></svg></div>
-    <div class="card c-g"><h2>พื้นที่ NAS</h2><div class="mini" id="nasMini"></div>
-      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 15h80L50 90Z" fill="#7f8a3f"/></svg></div>
-    <div class="card c-b"><h2>งานจากอีเมล</h2><div class="stats" id="mailStats"></div><div class="mailtop" id="mailTop"></div>
-      <svg class="shape" viewBox="0 0 100 100" aria-hidden="true"><path d="m50 4 9 22 23-8-8 23 22 9-22 9 8 23-23-8-9 22-9-22-23 8 8-23-22-9 22-9-8-23 23 8Z" fill="#8a9de0"/></svg></div>
+  <div class="now" id="nowBox">
+    <div class="nowhead"><h2>ต้องดูตอนนี้</h2><span class="cnt" id="nowCnt"></span></div>
+    <div class="tasks" id="nowList"></div>
+    <button class="nowall" id="nowAll" hidden></button>
   </div>
+  <h2 class="sumh">สรุป</h2>
+  <div class="sum">
+    <a class="tile c-y" href="#tasks" id="tTasks"></a>
+    <a class="tile c-p" href="#web" id="tSys"></a>
+    <a class="tile c-b" href="#mail" id="tMail"></a>
+  </div>
+  <a class="nasbox c-g" href="#nas"><h3>พื้นที่ NAS</h3><div class="mini" id="nasMini"></div></a>
 </section>
 
 <style>
@@ -373,16 +384,16 @@ dialog .acts{justify-content:flex-end;margin-top:6px}
   .rail .nav span{display:block}
   .nav b{display:block;position:absolute;top:2px;right:calc(50% - 22px);font-size:10px;padding:0 5px}
   .side{grid-column:1}
-  .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-  .card{min-height:128px;padding:14px}
-  .card .shape{display:none}
+  .sum{gap:8px}
+  .tile{padding:11px 12px;min-height:88px}
+  .now{padding:12px 10px 8px;border-radius:18px}
   .more{padding-left:12px}
 }
 body[data-view=settings] .side{display:none}
 body[data-view=settings] .app{grid-template-columns:200px minmax(0,1fr)}
 @media (max-width:1180px){body[data-view=settings] .app{grid-template-columns:72px minmax(0,1fr)}}
 @media (max-width:760px){body[data-view=settings] .app{grid-template-columns:minmax(0,1fr)}body[data-view=nas] .side,body[data-view=devices] .side,body[data-view=web] .side,body[data-view=orders] .side,body[data-view=mail] .side{display:none}}
-@media (max-width:440px){.cards{gap:8px}.card{min-height:0;padding:12px;border-radius:16px}.card h2{font-size:15px;margin-bottom:4px}.stats{gap:12px}.stats b{font-size:19px}.ph-x,.sysdots .ok{display:none}.mailtop{font-size:12px;padding:6px 8px}.mailtop span{display:none}.sysdots span{font-size:11px}.week{height:52px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
+@media (max-width:440px){.sum{gap:6px}.tile{padding:10px;border-radius:14px;min-height:84px}.tile b{font-size:21px}.tile .lab{font-size:12px}.tile small{font-size:11.5px}.nowhead h2{font-size:18px}.row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:9px 10px}.ico{width:32px;height:32px;border-radius:10px}.due{font-size:12px;padding:3px 8px}.tt{font-size:14px}h1{font-size:24px}.lede{font-size:14px}}
 </style>
 <dialog id="devDlg"><form id="devForm">
   <h2 id="devDlgTitle">เพิ่มอุปกรณ์</h2>
@@ -461,7 +472,7 @@ const ICON = {
 ICON.dev = '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 9.5a5 5 0 0 1 8 0M5.5 7a8.5 8.5 0 0 1 13 0M12 13v-1"/>';
 const svg = (k) => `<svg class="i" viewBox="0 0 24 24">${ICON[k] || ICON.app}</svg>`;
 
-let data = null, demo = false, view = 'overview', filter = 'all', open = null, selDate = TODAY, calMonth = TODAY.slice(0, 7);
+let data = null, demo = false, view = 'overview', filter = 'all', open = null, nowAll = false, selDate = TODAY, calMonth = TODAY.slice(0, 7);
 
 // ---------- ข้อมูลตัวอย่าง (วันที่นับจากวันนี้เสมอ) ----------
 const STAGES = ['สั่งผ้า/วัตถุดิบ', 'ตัด', 'สกรีน/ปัก', 'เย็บ', 'QC', 'แพ็ก', 'ส่งของ'];
@@ -488,6 +499,7 @@ function demoData() {
     ],
     vps: { hostname: 'srv-hostinger', cpus: 4, cpuPct: 23, ram: { total: 16e9, used: 9.4e9, pct: 59 }, disk: { total: 200e9, used: 131e9, pct: 66 } },
     tasks: [
+      t('dv', 'critical', 'system', 'ไวไฟหน้าร้าน', 'อุปกรณ์หลุดจากวงแลน', '192.168.2.5 · ไม่ตอบมา 12 นาที · หน้าร้าน', d(0), { type: 'link', url: '#devices', label: 'ดูอุปกรณ์' }, { kind: 'device' }),
       t('a', 'critical', 'system', 'NAS 3', 'Cloud Sync ผิดพลาด', 'Drive → /backup-photos · สิทธิ์ Google หมดอายุ ต้องเชื่อมบัญชีใหม่', d(-1), L('เปิด Cloud Sync')),
       t('b', 'critical', 'system', 'NAS 3', 'Drive 3 สุขภาพผิดปกติ', 'S.M.A.R.T. warning · เตรียมดิสก์สำรอง', d(0), L('เปิด DSM')),
       t('c', 'warn', 'email', 'Hostinger', 'ใบแจ้งหนี้ VPS ครบกำหนดชำระ', 'Invoice #HST-20931 · ฿1,290 · กรุณาชำระภายในวันที่กำหนด', d(2), L('เปิดอีเมล'), { dueAuto: false, fromText: true }),
@@ -536,9 +548,45 @@ function filtered() {
     if (filter === 'today' && n > 0) return false;
     if (filter === 'week' && n > 7) return false;
     if ((filter === 'email' || filter === 'manual' || filter === 'order') && t.source !== filter) return false;
-    if (view === 'overview' && filter === 'all' && n > 7) return false;
+    if (view === 'overview' && filter === 'all' && (n > 7 || urgentRank(t) >= 0)) return false;
     return !q || `${t.title} ${t.system} ${t.detail}`.toLowerCase().includes(q);
   });
+}
+
+// ---------- เรื่องที่ต้องดูตอนนี้ ----------
+// 0 ระบบ/อุปกรณ์ที่มีปัญหาด่วน · 1 งานเกินกำหนด · 2 งานกำหนดวันนี้ · 3 อีเมลสำคัญที่ใกล้กำหนด · -1 ยังไม่ต้องดู
+function urgentRank(x) {
+  const n = diff(TODAY, x.due);
+  if (x.level === 'critical') return 0;
+  if (n < 0) return 1;
+  if (n === 0) return 2;
+  if (x.source === 'email' && x.level !== 'info' && n <= 7) return 3;
+  return -1;
+}
+const LV = { critical: 0, warn: 1, info: 2 };
+function urgentTasks() {
+  return data.tasks.filter((x) => urgentRank(x) >= 0)
+    .sort((a, b) => urgentRank(a) - urgentRank(b) || a.due.localeCompare(b.due) || (LV[a.level] ?? 3) - (LV[b.level] ?? 3));
+}
+const NOW_MAX = 5;
+function renderNow() {
+  const u = urgentTasks();
+  $('nowBox').classList.toggle('calm', !u.length);
+  $('nowCnt').textContent = u.length ? `${u.length} เรื่อง` : 'เรียบร้อย';
+  const shown = nowAll || u.length <= NOW_MAX ? u : u.slice(0, NOW_MAX);
+  $('nowList').innerHTML = u.length ? shown.map((x) => taskHtml(x, true)).join('') : '<p class="calmtxt">ไม่มีระบบล่ม ไม่มีงานเกินกำหนด และไม่มีอีเมลสำคัญที่ใกล้กำหนด</p>';
+  $('nowAll').hidden = u.length <= NOW_MAX;
+  $('nowAll').textContent = nowAll ? 'ย่อรายการ' : `ดูอีก ${u.length - NOW_MAX} เรื่อง`;
+}
+// พื้นที่ของ NAS ทุกตัว (ตัวที่เชื่อมไม่ได้ก็แสดงด้วย จะได้รู้ว่าขาดตัวไหน)
+function nasMiniHtml(list) {
+  if (!list.length) return '<div style="font-size:13px;opacity:.75">ยังไม่ได้เชื่อม NAS</div>';
+  return list.map((n) => {
+    if (!n.online) return `<div><span>${esc(n.name)}</span><em>เชื่อมต่อไม่ได้</em></div>`;
+    const vols = n.volumes || [];
+    if (!vols.length) return `<div><span>${esc(n.name)}</span><span>ยังไม่มีข้อมูลพื้นที่</span></div>`;
+    return vols.map((v) => `<div><span>${esc(n.name)}${vols.length > 1 ? ' · ' + esc(v.name) : ''}</span><span>${v.pct}% · ว่าง ${gb(v.total - v.used)}</span><u><i${v.pct >= 85 ? ' class="hi"' : ''} style="width:${v.pct}%"></i></u></div>`).join('');
+  }).join('');
 }
 
 // ---------- วาดหน้า ----------
@@ -550,26 +598,23 @@ function render() {
   const mails = t.filter((x) => x.source === 'email');
   const h = new Date().getHours();
   $('hello').textContent = h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
-  $('lede').textContent = t.length ? `วันนี้ต้องทำ ${today + late} งาน${late ? ` (เกินกำหนด ${late})` : ''} · ภายใน 7 วันอีก ${week} งาน · งานจากอีเมล ${mails.length} ฉบับ` : (!data.nas.length && !data.wordpress.length && !data.apps.length ? 'ยังไม่ได้เชื่อมระบบไหน เริ่มจากรายการด้านล่างได้เลย' : 'ไม่มีงานค้าง ทุกระบบทำงานปกติ');
+  const urgent = urgentTasks();
+  $('lede').textContent = urgent.length ? `มี ${urgent.length} เรื่องต้องดูตอนนี้ เรื่องที่ด่วนที่สุดอยู่บนสุด` : (!data.nas.length && !data.wordpress.length && !data.apps.length ? 'ยังไม่ได้เชื่อมระบบไหน เริ่มจากรายการด้านล่างได้เลย' : 'ไม่มีเรื่องด่วน ทุกระบบทำงานปกติ');
   $('updated').textContent = data.updatedAt ? 'ตรวจล่าสุด ' + new Date(data.updatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : 'ยังไม่ได้ตรวจ';
   $('navCount').textContent = today + late || '';
   $('mailCount').textContent = mails.length || '';
 
-  $('dueStats').innerHTML = [[late, 'เกินกำหนด'], [today, 'วันนี้'], [week, 'ใน 7 วัน']].map(([n, w]) => `<div><b>${n}</b><span>${w}</span></div>`).join('');
-  const per = [...Array(7)].map((_, i) => t.filter((x) => (i === 0 ? x.due <= TODAY : x.due === addD(TODAY, i))).length);
-  const max = Math.max(1, ...per);
-  $('week').innerHTML = per.map((n, i) => `<div class="${i ? '' : 'now'}" title="${n} งาน"><span>${n || ''}</span><i style="height:${Math.max(4, Math.round((n / max) * 34))}px"></i><span>${parse(addD(TODAY, i)).toLocaleDateString('th-TH', { weekday: 'narrow' })}</span></div>`).join('');
-
-  const systems = [...data.nas.map((x) => x.name), ...data.wordpress.map((x) => x.name), ...data.apps.map((x) => x.name)];
+  // สรุปตัวเลขเล็กๆ ใต้รายการ "ต้องดูตอนนี้"
+  $('tTasks').innerHTML = `<h3>งาน</h3><b>${late}</b><span class="lab">เกินกำหนด</span><small>วันนี้ ${today} · ใน 7 วัน ${week}</small>`;
+  const nasNames = data.nas.map((x) => x.name);
+  const systems = [...nasNames, ...data.wordpress.map((x) => x.name), ...data.apps.map((x) => x.name)];
   const lvl = (s) => t.some((x) => x.system === s && x.level === 'critical') ? 'critical' : t.some((x) => x.system === s && x.level === 'warn') ? 'warn' : 'ok';
-  const okN = systems.filter((s) => lvl(s) === 'ok').length;
-  $('sysStats').innerHTML = `<div><b>${okN}/${systems.length}</b><span>ปกติ</span></div><div><b>${t.filter((x) => x.level === 'critical').length}</b><span>ด่วน</span></div>`;
-  $('sysdots').innerHTML = systems.map((s) => `<span class="${lvl(s)}">${esc(s.replace('เว็บไซต์ ', ''))}</span>`).join('');
-  $('nasMini').innerHTML = data.nas.flatMap((n) => (n.volumes || []).map((v) => `<div><span>${esc(n.name)}</span><span>${v.pct}%<span class="ph-x"> · ${gb(v.total - v.used)} ว่าง</span></span><u><i style="width:${v.pct}%"></i></u></div>`)).join('');
-  if (!data.nas.length) $('nasMini').innerHTML = '<div style="font-size:13px;opacity:.75">ยังไม่ได้เชื่อม NAS</div>';
-  $('mailStats').innerHTML = `<div><b>${mails.length}</b><span>รอทำ</span></div><div><b>${mails.filter((m) => m.level !== 'info').length}</b><span>สำคัญ</span></div>`;
-  const lm = mails[0];
-  $('mailTop').innerHTML = lm ? `<b>${esc(lm.title)}</b><span>${esc(lm.system)} · กำหนด ${thShort(lm.due)}</span>` : 'ยังไม่มีอีเมลงาน';
+  const bad = systems.filter((s) => lvl(s) !== 'ok').sort((a, b) => (lvl(a) === 'critical' ? 0 : 1) - (lvl(b) === 'critical' ? 0 : 1));
+  const short = (s) => s.replace('เว็บไซต์ ', '');
+  $('tSys').innerHTML = `<h3>ระบบ</h3><b>${systems.length - bad.length}/${systems.length}</b><span class="lab">ปกติ</span><small>${!systems.length ? 'ยังไม่ได้เชื่อมระบบ' : bad.length ? 'ต้องดู: ' + esc(bad.slice(0, 3).map(short).join(', ')) + (bad.length > 3 ? ` อีก ${bad.length - 3}` : '') : 'ทุกระบบปกติ'}</small>`;
+  $('tSys').href = bad.some((s) => nasNames.includes(s)) ? '#nas' : '#web';
+  $('tMail').innerHTML = `<h3>อีเมล</h3><b>${mails.length}</b><span class="lab">รอทำ</span><small>สำคัญ ${mails.filter((m) => m.level !== 'info').length}</small>`;
+  $('nasMini').innerHTML = nasMiniHtml(data.nas);
   const v = data.vps;
   $('vpsHost').textContent = v ? v.hostname : '';
   $('vpsMini').innerHTML = v ? [['CPU', v.cpuPct, `${v.cpus} คอร์`], ['แรม', v.ram.pct, gb(v.ram.used) + ' / ' + gb(v.ram.total)], ['ดิสก์', v.disk ? v.disk.pct : 0, v.disk ? gb(v.disk.used) + ' / ' + gb(v.disk.total) : '']].map(([k, p, s]) => `<div><span>${k} ${p}%</span><span>${s}</span><u><i style="width:${p}%"></i></u></div>`).join('') : '';
@@ -591,22 +636,23 @@ function renderList() {
   $('v-nas').hidden = view !== 'nas';
   $('v-web').hidden = view !== 'web';
   document.querySelectorAll('.nav[data-v]').forEach((a) => { if (a.dataset.v === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (view === 'overview') renderNow();
   if (!showList) return;
-  $('listTitle').textContent = view === 'mail' ? 'งานจากอีเมล' : view === 'tasks' ? 'งานทั้งหมด' : 'งานที่ต้องทำ';
+  $('listTitle').textContent = view === 'mail' ? 'งานจากอีเมล' : view === 'tasks' ? 'งานทั้งหมด' : filter === 'all' ? 'งานอื่นใน 7 วัน' : 'งานที่ต้องทำ';
   const fs = view === 'mail' ? FILTERS.filter(([k]) => !['email', 'manual', 'order'].includes(k)) : FILTERS;
   $('chips').innerHTML = fs.map(([k, w]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${w}</button>`).join('');
   const list = filtered();
-  $('tasks').innerHTML = list.length ? list.map(taskHtml).join('') : `<div class="empty">${$('q').value ? 'ไม่พบงานที่ค้นหา' : 'ไม่มีงานในหมวดนี้'}</div>`;
+  $('tasks').innerHTML = list.length ? list.map((x) => taskHtml(x)).join('') : `<div class="empty">${$('q').value ? 'ไม่พบงานที่ค้นหา' : 'ไม่มีงานในหมวดนี้'}</div>`;
   const more = view === 'overview' && filter === 'all' ? data.tasks.filter((x) => diff(TODAY, x.due) > 7).length : 0;
   $('hiddenNote').textContent = [more ? `งานที่กำหนดเกิน 7 วันอีก ${more} งาน ดูได้ที่เมนู "งาน"` : '', data.hidden ? `ซ่อนงานที่เสร็จหรือเลื่อนไว้ ${data.hidden} งาน` : ''].filter(Boolean).join(' · ');
 }
 
-function taskHtml(t) {
+function taskHtml(t, urgent) {
   const k = srcKey(t);
   const isOpen = open === t.id;
   const act = !t.action ? '' : t.action.type === 'link' ? `<a class="btn dark" href="${esc(t.action.url)}"${String(t.action.url).startsWith('#') ? '' : ' target="_blank" rel="noopener"'}>${esc(t.action.label)}</a>` : t.action.type === 'order' ? `<button class="btn dark" data-prog="${esc(t.action.id)}">${esc(t.action.label)}</button><button class="btn" data-ask="${esc(t.action.id)}">ข้อความถามซัพ</button>` : `<button class="btn dark" data-a="wp" data-id="${esc(t.id)}">${esc(t.action.label)}</button>`;
   const why = t.dueAuto ? (t.source === 'email' ? 'ตั้งอัตโนมัติ (ไม่พบวันที่ในอีเมล)' : 'ตั้งอัตโนมัติตามความเร่งด่วน') : t.fromText || t.dueFromText ? 'อ่านจากข้อความในอีเมล' : 'ตั้งเอง';
-  return `<div class="task"><button class="row" data-open="${esc(t.id)}" aria-expanded="${isOpen}"><span class="ico s-${k}">${svg(k)}</span><span><span class="tt">${esc(t.title)}</span><span class="tm" style="display:block"><span class="lv ${t.level}"></span>${esc(t.system)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></span>${dueChip(t)}</button>
+  return `<div class="task"><button class="row" data-open="${esc(t.id)}" aria-expanded="${isOpen}"><span class="ico s-${k}">${svg(k)}</span><span><span class="tt">${esc(t.title)}</span><span class="tm" style="display:block"><span class="lv ${t.level}"></span>${esc(t.system)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></span>${urgent && t.level === 'critical' && t.due >= TODAY ? '<span class="due late">ด่วน</span>' : dueChip(t)}</button>
   ${isOpen ? `<div class="more">${t.detail ? `<p>${esc(t.detail)}</p>` : ''}${t.reopened ? '<p class="note">กดว่าเสร็จแล้ว แต่ระบบยังตรวจเจออยู่</p>' : ''}
     <div class="acts">${act}${t.source === 'email' ? `<button class="btn" data-a="sum" data-id="${esc(t.id)}" style="background:var(--b);color:var(--on);border-color:var(--b)">✦ สรุปด้วย Claude</button>` : ''}<button class="btn" data-a="done" data-id="${esc(t.id)}">เสร็จแล้ว</button><button class="btn" data-a="snooze1" data-id="${esc(t.id)}">เลื่อน 1 วัน</button><button class="btn" data-a="snooze7" data-id="${esc(t.id)}">เลื่อน 7 วัน</button></div>
     <div class="acts"><label class="auto" for="due-${esc(t.id)}">กำหนด</label><input type="date" id="due-${esc(t.id)}" data-due="${esc(t.id)}" value="${esc(t.due)}"><span class="auto">${why}</span></div>
@@ -847,7 +893,7 @@ function demoDevices() {
   return { offlineMinutes: 5, vendorDb: true, list: [
     { id: 'x1', name: 'เราเตอร์หลัก', type: 'router', brand: 'TP-Link', model: 'ER605', ip: '192.168.3.1', mac: 'f4:f2:6d:11:22:33', location: 'ตู้แร็คชั้น 1', warranty: addD(TODAY, 220), ports: [80], alert: true, st: { online: true, since: iso(4300) } },
     { id: 'x2', name: 'ไวไฟชั้น 2', type: 'wifi', brand: 'Ubiquiti', model: 'U6 Lite', ip: '192.168.3.21', mac: '74:83:c2:aa:bb:cc', location: 'เพดานห้องประชุม', warranty: addD(TODAY, 18), ports: [443], alert: true, st: { online: false, offlineSince: iso(12), since: iso(12), lastSeen: iso(13) } },
-    { id: 'x3', name: 'ไวไฟหน้าร้าน', type: 'wifi', brand: 'Tenda', model: 'MW6', ip: '192.168.2.5', mac: '', location: 'หน้าร้าน', ports: [80], alert: true, st: { online: true, since: iso(900) } },
+    { id: 'x3', name: 'ไวไฟหน้าร้าน', type: 'wifi', brand: 'Tenda', model: 'MW6', ip: '192.168.2.5', mac: '', location: 'หน้าร้าน', ports: [80], alert: true, st: { online: false, offlineSince: iso(12), lastSeen: iso(12) } },
     { id: 'x4', name: 'สวิตช์ 16 พอร์ต', type: 'switch', brand: 'TP-Link', model: 'TL-SG116', ip: '', location: 'ตู้แร็คชั้น 1', note: 'สวิตช์ธรรมดา ไม่มี IP', alert: true, st: {} },
     { id: 'x5', name: 'คอม Dell (รีโมท)', type: 'computer', brand: 'Dell', model: 'OptiPlex 7090', ip: '192.168.3.50', mac: '00:14:22:01:02:03', location: 'ห้องบัญชี', warranty: addD(TODAY, -10), ports: [445], remotePort: 3389, alert: true, note: 'เปิดไว้ตลอดสำหรับรีโมทจากข้างนอก', st: { online: true, since: iso(2000), remoteOk: true } },
   ], scan: { running: false, at: iso(30), subnets: ['192.168.3.0/24', '192.168.2.0/24'], found: [
@@ -1308,6 +1354,7 @@ document.addEventListener('change', (ev) => {
   if (el && el.value) setTask(el.dataset.due, { due: el.value }, 'เปลี่ยนวันกำหนดเป็น ' + thShort(el.value));
 });
 $('q').addEventListener('input', () => { if (['nas', 'devices', 'web', 'orders', 'settings'].includes(view)) { location.hash = 'tasks'; } renderList(); });
+$('nowAll').addEventListener('click', () => { nowAll = !nowAll; renderList(); });
 $('prevM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); });
 $('nextM').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number); calMonth = ymd(new Date(y, m, 1)).slice(0, 7); renderCal(); });
 // ปุ่มสลับโหมดสี: ตามเครื่อง → สว่าง (ครีม) → มืด
