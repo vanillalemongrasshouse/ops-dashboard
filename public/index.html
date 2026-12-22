@@ -546,7 +546,7 @@ body.intro .nasbox .mini u i{animation:grow 1s var(--ease) both;animation-delay:
   <p class="hint" id="dRemoteHint">Remote Desktop ของ Windows ใช้ 3389 ถ้าใช้ AnyDesk หรือ TeamViewer ปล่อยว่าง</p>
   <label class="chk"><input type="checkbox" id="dAlert" checked>แจ้ง Telegram เมื่อหลุดเกิน <span id="dMin">5</span> นาที</label>
   <label>โน้ต<textarea id="dNote" maxlength="500" placeholder="เช่น รหัสเข้าหน้าตั้งค่าอยู่ที่ไหน ใครดูแล"></textarea></label>
-  <input type="hidden" id="dMac"><input type="hidden" id="dId">
+  <input type="hidden" id="dMac"><input type="hidden" id="dId"><input type="hidden" id="dWebTitle"><input type="hidden" id="dWebUrl">
   <div class="acts"><button type="button" class="btn red" id="dDel" style="margin-right:auto">ลบ</button><button type="button" class="btn" id="dCancel">ยกเลิก</button><button class="btn dark">บันทึก</button></div>
 </form></dialog>
 <dialog id="orderDlg"><form id="orderForm">
@@ -1023,7 +1023,7 @@ function devCard(d) {
   if (d.type === 'computer') remote = `<dt>รีโมท</dt><dd>${!d.remotePort ? '<span class="auto">ยังไม่ได้ตั้งพอร์ต</span>' : st.remoteOk === true ? `<span class="tag good">เข้าได้</span> พอร์ต ${d.remotePort}${REMOTE_NAME[d.remotePort] ? ` (${REMOTE_NAME[d.remotePort]})` : ''}` : st.remoteOk === false ? `<span class="tag bad">ไม่ตอบ</span> พอร์ต ${d.remotePort}` : '<span class="auto">รอตรวจ</span>'}</dd>`;
   const sub = [[d.brand, d.model].filter(Boolean).join(' '), d.vendor && !d.brand ? shortBrand(d.vendor) : ''].filter(Boolean).join(' · ');
   return `<div class="dcard ${cls}"><div class="dhead"><span class="dot ${cls}" role="img" aria-label="${cls === 'on' ? 'ออนไลน์' : cls === 'off' ? 'หลุด' : 'ไม่ได้ตรวจ'}"></span><div><h4>${esc(d.name)}</h4>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div><button class="btn" data-devedit="${esc(d.id)}">แก้ไข</button></div>
-    <dl class="kv"><dt>สถานะ</dt><dd class="${cls === 'off' ? 'bad-t' : ''}">${esc(txt)}</dd>${d.ip ? `<dt>IP</dt><dd>${esc(d.ip)}${d.mac ? ` <span class="auto">${esc(d.mac)}</span>` : ''}</dd>` : ''}${d.location ? `<dt>ที่ตั้ง</dt><dd>${esc(d.location)}</dd>` : ''}${warranty}${remote}${d.alert === false && d.ip ? '<dt>แจ้งเตือน</dt><dd class="auto">ปิดไว้</dd>' : ''}</dl>
+    <dl class="kv"><dt>สถานะ</dt><dd class="${cls === 'off' ? 'bad-t' : ''}">${esc(txt)}</dd>${d.ip ? `<dt>IP</dt><dd>${esc(d.ip)}${d.mac ? ` <span class="auto">${esc(d.mac)}</span>` : ''}</dd>` : ''}${d.location ? `<dt>ที่ตั้ง</dt><dd>${esc(d.location)}</dd>` : ''}${d.webTitle || d.webUrl ? `<dt>หน้าเว็บ</dt><dd>${d.webUrl ? `<a href="${esc(d.webUrl)}" target="_blank" rel="noopener">${esc(d.webTitle || 'เปิด')}</a>` : esc(d.webTitle)}</dd>` : ''}${warranty}${remote}${d.alert === false && d.ip ? '<dt>แจ้งเตือน</dt><dd class="auto">ปิดไว้</dd>' : ''}</dl>
     ${d.note ? `<p class="olast">${esc(d.note)}</p>` : ''}</div>`;
 }
 let devShowIgnored = false, devPoll = null;
@@ -1058,9 +1058,9 @@ function renderDevices() {
   $('devCamWrap').innerHTML = cams.length ? `<button class="btn dark" id="devAddCams">เพิ่มกล้องที่เจอทั้งหมด (${cams.length})</button>` : '';
   $('devFoundTitle').textContent = found.length ? `เจอในวงแลน ยังไม่ได้เพิ่ม (${found.length - nIgn})` : 'เพิ่มอุปกรณ์';
   $('devFound').innerHTML = (shown.length ? shown.map((f) => {
-    const title = f.hostname || (f.gateway ? 'เกตเวย์ (น่าจะเป็นเราเตอร์)' : f.randomMac ? 'มือถือหรือแท็บเล็ต (MAC สุ่ม)' : shortBrand(f.vendor) || 'ไม่ทราบชื่อ');
-    const bits = [f.ip, f.vendor ? shortBrand(f.vendor) : f.randomMac ? '' : 'ไม่ทราบยี่ห้อ', f.open && f.open.length ? `พอร์ต ${f.open.join(', ')}` : '', f.mac].filter(Boolean);
-    return `<div class="drow"><span class="ico s-dev">${svg('dev')}</span><span style="min-width:0"><span class="tt">${esc(title)} <span class="tag">${esc(DTYPE_NAME[f.type] || 'อื่นๆ')}</span></span><span class="tm" style="display:block">${esc(bits.join(' · '))}</span></span><span class="acts">${f.ignored ? `<button class="btn" data-devunign="${esc(f.mac)}">เลิกซ่อน</button>` : `${f.mac ? `<button class="btn" data-devign="${esc(f.mac)}">ซ่อน</button>` : ''}<button class="btn dark" data-devadd="${esc(f.ip)}">เพิ่ม</button>`}</span></div>`;
+    const title = f.hostname || f.webTitle || (f.gateway ? 'เกตเวย์ (น่าจะเป็นเราเตอร์)' : f.randomMac ? 'มือถือหรือแท็บเล็ต (MAC สุ่ม)' : shortBrand(f.vendor) || 'ไม่ทราบชื่อ');
+    const bits = [f.ip, f.webTitle && f.hostname ? `หน้าเว็บ: ${f.webTitle}` : '', f.vendor ? shortBrand(f.vendor) : f.randomMac ? '' : 'ไม่ทราบยี่ห้อ', f.open && f.open.length ? `พอร์ต ${f.open.join(', ')}` : '', f.mac].filter(Boolean);
+    return `<div class="drow"><span class="ico s-dev">${svg('dev')}</span><span style="min-width:0"><span class="tt">${esc(title)} <span class="tag">${esc(DTYPE_NAME[f.type] || 'อื่นๆ')}</span></span><span class="tm" style="display:block">${esc(bits.join(' · '))}</span></span><span class="acts">${f.ignored ? `<button class="btn" data-devunign="${esc(f.mac)}">เลิกซ่อน</button>` : `${f.web && f.web.url ? `<a class="btn" href="${esc(f.web.url)}" target="_blank" rel="noopener">เปิดหน้าเว็บ</a>` : ''}${f.mac ? `<button class="btn" data-devign="${esc(f.mac)}">ซ่อน</button>` : ''}<button class="btn dark" data-devadd="${esc(f.ip)}">เพิ่ม</button>`}</span></div>`;
   }).join('') : (sc.at && !sc.running ? '<div class="empty">ทุกเครื่องที่เจออยู่ในรายการแล้ว</div>' : '')) + (nIgn ? `<p class="auto" style="margin:4px 0 0"><button class="btn" id="devIgnToggle">${devShowIgnored ? 'ซ่อนรายการที่ซ่อนไว้' : `แสดงที่ซ่อนไว้ ${nIgn} เครื่อง`}</button></p>` : '');
   if (sc.running && !demo) { clearTimeout(devPoll); devPoll = setTimeout(pollDevices, 3000); }
 }
@@ -1070,7 +1070,7 @@ async function pollDevices() {
 function openDevDlg(d) {
   const dl = $('devDlg');
   $('devDlgTitle').textContent = d.id ? 'แก้ไขอุปกรณ์' : 'เพิ่มอุปกรณ์';
-  $('dId').value = d.id || ''; $('dMac').value = d.mac || '';
+  $('dId').value = d.id || ''; $('dMac').value = d.mac || ''; $('dWebTitle').value = d.webTitle || ''; $('dWebUrl').value = d.webUrl || '';
   $('dName').value = d.name || ''; $('dType').value = d.type || 'other';
   $('dBrand').value = d.brand || ''; $('dModel').value = d.model || ''; $('dLoc').value = d.location || '';
   $('dWarranty').value = d.warranty || ''; $('dIp').value = d.ip || '';
@@ -1086,7 +1086,7 @@ function devFromFound(f) {
   const pref = [80, 443, 22, 53, 554, 8080, 8443, 23];
   const ports = pref.filter((p) => (f.open || []).includes(p)).slice(0, 2);
   const remote = f.type === 'computer' ? [3389, 5900].find((p) => (f.open || []).includes(p)) || '' : '';
-  return { name: f.hostname || (f.gateway ? 'เราเตอร์หลัก' : f.type === 'camera' ? `กล้อง ${camBrand(f.vendor)}`.trim() : ''), type: f.type, brand: f.type === 'camera' ? camBrand(f.vendor) : shortBrand(f.vendor), ip: f.ip, mac: f.mac, ports, remotePort: remote, alert: true };
+  return { name: f.hostname || f.webTitle || (f.gateway ? 'เราเตอร์หลัก' : f.type === 'camera' ? `กล้อง ${camBrand(f.vendor)}`.trim() : ''), type: f.type, brand: f.type === 'camera' ? camBrand(f.vendor) : shortBrand(f.vendor), ip: f.ip, mac: f.mac, ports, remotePort: remote, alert: true , webTitle: f.webTitle || '', webUrl: (f.web && f.web.url) || '' };
 }
 // เพิ่มกล้องที่สแกนเจอทั้งหมดในครั้งเดียว ตั้งชื่อ กล้อง Xiaomi 1, 2, 3 … ต่อจากที่มีอยู่
 async function addAllCams(btn) {
@@ -1122,7 +1122,7 @@ function demoDevices() {
   ], scan: { running: false, at: iso(30), subnets: ['192.168.3.0/24', '192.168.2.0/24'], found: [
     { ip: '192.168.3.30', mac: '00:11:32:aa:bb:cc', vendor: 'Synology Incorporated', hostname: 'NAS-Home', open: [80, 443, 22], type: 'other' },
     { ip: '192.168.3.77', mac: 'da:11:22:33:44:55', vendor: '', randomMac: true, hostname: '', open: [], type: 'other' },
-    { ip: '192.168.2.2', mac: '60:32:b1:00:11:22', vendor: 'TP-LINK TECHNOLOGIES CO.,LTD.', hostname: '', open: [80], type: 'other' },
+    { ip: '192.168.2.2', mac: '60:32:b1:00:11:22', vendor: 'TP-LINK TECHNOLOGIES CO.,LTD.', hostname: '', open: [80], type: 'switch', webTitle: 'TL-SG108E', web: { url: 'http://192.168.2.2/', title: 'TL-SG108E' } },
     { ip: '192.168.2.40', mac: '78:df:72:00:00:01', vendor: 'Shanghai Imilab Technology Co.,Ltd', hostname: '', open: [], type: 'camera' },
     { ip: '192.168.2.41', mac: '78:df:72:00:00:02', vendor: 'Shanghai Imilab Technology Co.,Ltd', hostname: '', open: [], type: 'camera' },
   ] } };
@@ -1155,7 +1155,7 @@ $('dDel').addEventListener('click', async () => {
 });
 $('devForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const b = { id: $('dId').value || undefined, mac: $('dMac').value, name: $('dName').value, type: $('dType').value, brand: $('dBrand').value, model: $('dModel').value, location: $('dLoc').value, warranty: $('dWarranty').value, ip: $('dIp').value.trim(), ports: $('dPorts').value, remotePort: $('dRemote').value, alert: $('dAlert').checked, note: $('dNote').value };
+  const b = { id: $('dId').value || undefined, mac: $('dMac').value, webTitle: $('dWebTitle').value, webUrl: $('dWebUrl').value, name: $('dName').value, type: $('dType').value, brand: $('dBrand').value, model: $('dModel').value, location: $('dLoc').value, warranty: $('dWarranty').value, ip: $('dIp').value.trim(), ports: $('dPorts').value, remotePort: $('dRemote').value, alert: $('dAlert').checked, note: $('dNote').value };
   if (demo) { $('devDlg').close(); toast('ตัวอย่าง: ในระบบจริงจะบันทึกและตรวจสถานะทันที'); return; }
   if (await devApi('save', b, 'บันทึกแล้ว กำลังตรวจสถานะ')) { $('devDlg').close(); setTimeout(pollDevices, 4000); }
 });
