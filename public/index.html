@@ -570,6 +570,13 @@ body.intro .nasbox .mini u i{animation:grow 1s var(--ease) both;animation-delay:
   <label>รูปจาก LINE (ไม่บังคับ)<input id="pPhoto" type="file" accept="image/*"></label>
   <div class="acts"><button class="btn" type="button" data-close="progDlg">ยกเลิก</button><button class="btn dark" type="submit">บันทึก</button></div>
 </form></dialog>
+<dialog id="dsoDlg"><form id="dsoForm">
+  <h2>สร้างโฟลเดอร์ออเดอร์</h2>
+  <p class="hint" id="dsoMsg" role="status" style="margin:0 0 10px"></p>
+  <label>ประเทศ<select id="dsoCountry" required></select></label>
+  <label>ชื่อโฟลเดอร์ใหม่ (แก้ได้)<input id="dsoName" required maxlength="100" autocomplete="off"></label>
+  <div class="acts"><button type="button" class="btn" id="dsoCancel">ยกเลิก</button><button class="btn dark" id="dsoGo">สร้าง</button></div>
+</form></dialog>
 <dialog id="askDlg"><div>
   <h2>ข้อความถามความคืบหน้า</h2>
   <label>ลงท้ายด้วย<select id="askEnd"><option value="ครับ">ครับ</option><option value="ค่ะ">ค่ะ</option></select></label>
@@ -647,7 +654,7 @@ function demoData() {
   const L = (label) => ({ type: 'link', url: '#', label });
   const W = (kind, slug) => ({ type: 'wp-update', site: 'wp1', kind, slug, label: 'อัปเดต' });
   return {
-    drivesync: { google: { connected: true }, jobs: [{ id: 'd1', name: 'Drive งานลูกค้า', nasName: 'LemongrassHouse', dest: '/OTHER CUSTOMER/BRADY ARTWORK', intervalMin: 60, folderUrl: '#', nextAt: new Date(Date.now() + 38 * 60000).toISOString(),
+    drivesync: { google: { connected: true }, jobs: [{ id: 'd1', name: 'Drive งานลูกค้า', nasName: 'LemongrassHouse', dest: '/OTHER CUSTOMER/BRADY ARTWORK', orderDest: '/OTHER CUSTOMER/Brady', intervalMin: 60, folderUrl: '#', nextAt: new Date(Date.now() + 38 * 60000).toISOString(),
       status: { ok: true, finishedAt: new Date(Date.now() - 22 * 60000).toISOString(), copied: 3, totalCopied: 47, recent: [{ name: 'BRADY/Label-A4-final.pdf', at: new Date(Date.now() - 22 * 60000).toISOString() }, { name: 'BRADY/Box-mockup.ai', at: new Date(Date.now() - 22 * 60000).toISOString() }, { name: 'Quotation Dec.xlsx', at: new Date(Date.now() - 22 * 60000).toISOString() }],
         history: [3, 0, 0, 12, 0, 5, 0, 0, 27].map((c, i) => ({ at: new Date(Date.now() - (22 + i * 60) * 60000).toISOString(), ok: true, copied: c, sec: 14 })) } }] },
     updatedAt: new Date().toISOString(), hidden: 2, setup: { telegram: true, nas: 3, wordpress: 1, apps: 3, mail: true },
@@ -1177,10 +1184,11 @@ function renderSync() {
       <dt>รวมทั้งหมด</dt><dd>${st.totalCopied || 0} ไฟล์</dd></dl>
       ${st.ok === false ? `<p class="bad-t" style="margin:0;font-size:13px">✗ ${esc(st.error || '')}</p>${j.needsReconnect ? '<p style="margin:6px 0 0"><a class="btn dark" href="#settings">เชื่อมบัญชี Google ใหม่</a></p>' : ''}` : ''}
       ${st.ok && !st.totalCopied ? '<p class="auto" style="margin:0">ยังไม่มีไฟล์เข้า ถ้าโฟลเดอร์ Drive มีไฟล์อยู่ บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้</p>' : ''}
+      ${st.order ? `<p class="${st.order.ok === false ? 'bad-t' : st.order.ok ? 'ok-t' : 'auto'}" style="margin:8px 0 0;font-size:13px">${st.order.running ? `<span class="spin">⟳</span> กำลังสร้าง ${esc(st.order.name)}…` : st.order.ok ? `✓ ${esc(st.order.name)} · ${st.order.files} ไฟล์ · ${ago(st.order.finishedAt)}${st.order.duplicates ? ` · ⚠ ใน Drive มีชื่อซ้ำ ${st.order.duplicates} รายการ ได้มาชื่อละไฟล์` : ''}` : `✗ สร้าง ${esc(st.order.name)} ไม่สำเร็จ: ${esc(st.order.error || '')}`}</p>` : ''}
       ${hist.length ? `<h4>ประวัติ ${hist.length} รอบล่าสุด</h4><div class="shist" aria-label="จำนวนไฟล์ใหม่แต่ละรอบ">${hist.map((h) => `<i class="${h.ok ? '' : 'f'}" style="height:${h.ok ? Math.max(3, Math.round(h.copied / hmax * 34)) : 34}px" title="${esc(dsWhen(h.at))} · ${h.ok ? `ใหม่ ${h.copied} ไฟล์` : 'ล้มเหลว'}"></i>`).join('')}</div>` : ''}
       ${(st.recent || []).length ? `<h4>ไฟล์ที่เพิ่งเข้า NAS</h4><ul class="sfiles">${st.recent.slice(0, 8).map((f) => `<li><span title="${esc(f.name)}">${esc(f.name)}</span><span>${ago(f.at)}</span></li>`).join('')}</ul>` : ''}
-      <div class="acts" style="margin-top:12px">${runBtn(j)}<a class="btn" href="${esc(j.folderUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a><a class="btn" href="#settings">แก้ไข</a></div></div>`; }).join('');
-  if (jobs.some((j) => j.status && j.status.running) && !demo) { clearTimeout(window._syncPoll); window._syncPoll = setTimeout(() => load(false), 10000); }
+      <div class="acts" style="margin-top:12px">${j.orderDest ? `<button class="btn dark" data-dsorder="${esc(j.id)}" ${st.order && st.order.running ? 'disabled' : ''}>+ สร้างออเดอร์</button>` : ''}${runBtn(j)}<a class="btn" href="${esc(j.folderUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a><a class="btn" href="#settings">แก้ไข</a></div></div>`; }).join('');
+  if (jobs.some((j) => j.status && (j.status.running || (j.status.order && j.status.order.running))) && !demo) { clearTimeout(window._syncPoll); window._syncPoll = setTimeout(() => load(false), 10000); }
 }
 
 const DEFAULT_PERSONA_DEMO = 'คุณคือเลขานุการผู้บริหารของ Lemongrass House ช่วยอ่านอีเมลด้านล่างแล้วสรุปเป็นภาษาไทย: สรุป 1 บรรทัด, สิ่งที่ต้องทำ, ข้อมูลสำคัญ, ความเร่งด่วน, ร่างคำตอบสั้นๆ';
@@ -1312,6 +1320,7 @@ function renderDriveSync() {
     <label>บัญชี Google<select data-f="account" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px"><option value="">อัตโนมัติ (หาบัญชีที่เห็นโฟลเดอร์)</option>${(g.accounts || []).map((x) => `<option value="${esc(x.id)}" ${x.id === j.account ? 'selected' : ''}>${esc(x.email)}</option>`).join('')}</select></label>
     <label>NAS ปลายทาง<select data-f="nasId" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${nasOpts(j.nasId)}</select></label>
     <label>โฟลเดอร์ใน NAS<input data-f="dest" value="${esc(j.dest)}" autocapitalize="off" placeholder="/ชื่อโฟลเดอร์แชร์/โฟลเดอร์ย่อย"></label>
+    <label>โฟลเดอร์ออเดอร์ (ไม่บังคับ)<input data-f="orderDest" value="${esc(j.orderDest || '')}" autocapitalize="off" placeholder="เช่น /OTHER CUSTOMER/Brady"></label>
     <label>ซิงก์ทุก<select data-f="intervalMin" style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;color:var(--ink);min-height:40px">${[[15, '15 นาที'], [30, '30 นาที'], [60, '1 ชั่วโมง'], [180, '3 ชั่วโมง'], [720, '12 ชั่วโมง'], [1440, 'วันละครั้ง']].map(([v, w]) => `<option value="${v}" ${+j.intervalMin === v ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
     <div class="st">${j.id ? dsStatus(j) : ''}<div class="acts" style="margin-top:6px"><button class="btn dark" data-dstest>ทดสอบ</button>${j.id ? `<button class="btn" data-dsrun="${esc(j.id)}">ซิงก์ตอนนี้</button>` : ''}</div><div class="note" data-dsout></div></div></div>`).join('');
   const accs = g.accounts || [];
@@ -1492,11 +1501,42 @@ document.addEventListener('click', (ev) => {
     api('api/drivesync/account/' + (asv ? 'rename' : 'remove'), body).then((j) => { DS = j.drivesync; renderDriveSync(); toast(asv ? 'บันทึกชื่อบัญชีแล้ว' : 'ลบบัญชีแล้ว'); }, (e) => toast('ไม่สำเร็จ: ' + e.message));
     return;
   }
+  const dso = ev.target.closest('[data-dsorder]');
+  if (dso) { openDsOrder(dso.dataset.dsorder); return; }
   const dr = ev.target.closest('[data-dsrun]');
   if (dr) { if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเริ่มซิงก์ทันที'); return; } api('api/drivesync/run', { id: dr.dataset.dsrun }).then((j) => { DS = j.drivesync; renderDriveSync(); toast('เริ่มซิงก์แล้ว'); if (view === 'settings') setTimeout(loadDriveSync, 15000); load(false); }, (e) => toast('ไม่สำเร็จ: ' + e.message)); return; }
   const rm = ev.target.closest('[data-rm]'); if (rm) { rm.closest('.frow').remove(); toast('ลบแล้ว กดบันทึกเพื่อยืนยัน'); return; }
   const cp = ev.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง')); return; }
   const go = ev.target.closest('[data-goto]'); if (go) { setTimeout(() => { const b = $('set-' + go.dataset.goto); if (b) b.scrollIntoView({ block: 'start' }); }, 400); }
+});
+
+// ---------- สร้างโฟลเดอร์ออเดอร์จาก Drive ----------
+let dsoId = null, dsoList = [];
+async function openDsOrder(id) {
+  dsoId = id; dsoList = [];
+  $('dsoCountry').innerHTML = ''; $('dsoName').value = ''; $('dsoGo').disabled = true;
+  $('dsoMsg').textContent = 'กำลังดูเลขออเดอร์ล่าสุดใน NAS…';
+  $('dsoDlg').showModal();
+  try {
+    const p = demo ? { dest: '/OTHER CUSTOMER/Brady', countries: [{ name: 'UK', folder: 'UK-Order 7_2026' }, { name: 'USA', folder: 'USA-Order 8_2026' }] } : await api('api/drivesync/order/plan', { id });
+    if (dsoId !== id) return;
+    dsoList = p.countries;
+    if (!dsoList.length) throw new Error('ไม่พบโฟลเดอร์ประเทศใน Drive');
+    $('dsoCountry').innerHTML = `<option value="">เลือกประเทศ</option>` + dsoList.map((c) => `<option>${esc(c.name)}</option>`).join('');
+    $('dsoMsg').textContent = `ดึงไฟล์ล่าสุดจาก Google Drive ไปไว้ใน ${p.dest}`;
+    $('dsoGo').disabled = false;
+  } catch (e) { $('dsoMsg').textContent = '✗ ' + e.message; }
+}
+$('dsoCountry').addEventListener('change', () => { const c = dsoList.find((x) => x.name === $('dsoCountry').value); $('dsoName').value = c ? c.folder : ''; });
+$('dsoCancel').addEventListener('click', () => $('dsoDlg').close());
+$('dsoForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (demo) { $('dsoDlg').close(); toast('ตัวอย่าง: ในระบบจริงจะเริ่มคัดลอกทันที'); return; }
+  $('dsoGo').disabled = true; $('dsoMsg').textContent = 'กำลังเริ่ม…';
+  try {
+    const j = await api('api/drivesync/order/create', { id: dsoId, country: $('dsoCountry').value, name: $('dsoName').value });
+    data.drivesync = j.drivesync; renderSync(); $('dsoDlg').close(); toast('เริ่มสร้างโฟลเดอร์แล้ว');
+  } catch (e) { $('dsoMsg').textContent = '✗ ' + e.message; $('dsoGo').disabled = false; }
 });
 
 // ---------- การกระทำ ----------
