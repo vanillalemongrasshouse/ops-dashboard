@@ -13,6 +13,7 @@ const { createUpdater } = require('./lib/updater');
 const { createDriveSync } = require('./lib/drivesync');
 const { createBackup } = require('./lib/backup');
 const { createDevices } = require('./lib/devices');
+const { createGmailPull } = require('./lib/gmail');
 
 const CONFIG_PATH = process.env.OPSDASH_CONFIG || path.join(__dirname, 'config.json');
 if (!fs.existsSync(CONFIG_PATH)) {
@@ -28,7 +29,9 @@ const DATA_DIR = path.dirname(process.env.OPSDASH_DATA || path.join(__dirname, '
 const settings = createSettings(config, CONFIG_PATH);
 const driveSync = createDriveSync(config, DATA_DIR, () => settings.save());
 const devices = createDevices(config, store, DATA_DIR);
-const collector = createCollector(config, store, { extraTasks: () => [...driveSync.tasks(), ...devices.tasks()] });
+let gmail = null;
+const collector = createCollector(config, store, { extraTasks: () => [...driveSync.tasks(), ...devices.tasks(), ...(gmail ? gmail.tasks() : [])] });
+gmail = createGmailPull({ config, store, driveSync, collector });
 const updater = createUpdater(__dirname, DATA_DIR, config.updateRepo || 'vanillalemongrasshouse/ops-dashboard');
 const backup = createBackup(CONFIG_PATH, DATA_DIR);
 const PUBLIC = path.join(__dirname, 'public');
@@ -105,7 +108,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.headers['x-requested-with'] !== 'ops-dashboard') return send(res, 403, { ok: false, message: 'forbidden' });
     if (url.pathname === '/api/status' && req.method === 'GET') {
       const v = settings.view();
-      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), devices: devices.view(), summaryPersona: v.summaryPersona, setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 } });
+      return send(res, 200, { ...collector.get(), drivesync: driveSync.view(), gmail: gmail.view(), devices: devices.view(), summaryPersona: v.summaryPersona, setup: { telegram: v.telegram.configured, nas: v.nas.length, wordpress: v.wordpress.length, apps: v.apps.length, mail: (collector.get().inboxCount || 0) > 0 || gmail.view().accounts.some((a) => a.status && a.status.ok) } });
     }
     if (url.pathname === '/api/refresh' && req.method === 'POST') return send(res, 200, await collector.refresh());
     if (url.pathname === '/api/telegram/test' && req.method === 'POST') {
@@ -126,11 +129,25 @@ const server = http.createServer(async (req, res) => {
         else if (what === 'order/dest') driveSync.setOrderDest(body.id, body.dir);
         else if (what === 'order/create') await driveSync.createOrder(body.id, body.country, body.name);
         else if (what === 'account/remove') driveSync.removeAccount(body.id);
-        else if (what === 'oauth/start') return send(res, 200, { ok: true, ...driveSync.oauthStart(body.email) });
-        else if (what === 'oauth/finish') { const r = await driveSync.oauthFinish(body.url, body.email); return send(res, 200, { ok: true, ...r, drivesync: driveSync.view() }); }
+        else if (what === 'oauth/start') return send(res, 200, { ok: true, ...driveSync.oauthStart(body.email, !!body.mail) });
+        else if (what === 'oauth/finish') { const r = await driveSync.oauthFinish(body.url, body.email); if (r.mail) await gmail.run().catch(() => {}); return send(res, 200, { ok: true, ...r, drivesync: driveSync.view(), gmail: gmail.view() }); }
         else if (what === 'account/rename') driveSync.renameAccount(body.id, body.email);
         else return send(res, 404, { ok: false });
         return send(res, 200, { ok: true, drivesync: driveSync.view() });
+      } catch (e) {
+        return send(res, 400, { ok: false, message: e.message });
+      }
+    }
+    // ดึงอีเมลจาก Gmail เอง
+    if (url.pathname === '/api/gmail' && req.method === 'GET') return send(res, 200, gmail.view());
+    if (url.pathname.startsWith('/api/gmail/') && req.method === 'POST') {
+      const body = await readBody(req);
+      try {
+        const what = url.pathname.slice(11);
+        if (what === 'run') await gmail.run();
+        else if (what === 'off') driveSync.setMail(String(body.id || ''), false);
+        else return send(res, 404, { ok: false });
+        return send(res, 200, { ok: true, gmail: gmail.view(), drivesync: driveSync.view(), state: collector.get() });
       } catch (e) {
         return send(res, 400, { ok: false, message: e.message });
       }
@@ -256,5 +273,5 @@ server.listen(PORT, HOST, () => console.log(`Ops Dashboard พร้อมใช
 const everyMs = Math.max(1, Number(config.intervalMinutes || 5)) * 60000;
 collector.refresh().catch((e) => console.error('refresh:', e.message));
 setInterval(() => collector.refresh().catch((e) => console.error('refresh:', e.message)), everyMs);
-setInterval(() => { collector.tickDaily(); driveSync.tick(); devices.tick().catch((e) => console.error('devices:', e.message)); }, 60000);
+setInterval(() => { collector.tickDaily(); driveSync.tick(); gmail.tick(); devices.tick().catch((e) => console.error('devices:', e.message)); }, 60000);
 setTimeout(() => devices.tick().catch(() => {}), 15000);

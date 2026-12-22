@@ -1274,9 +1274,7 @@ function renderSettings() {
     <div id="appRows">${appRows}</div>
     <div class="acts"><button class="btn" data-add="app">+ เพิ่มเว็บแอป</button><button class="btn dark" data-save="apps">บันทึกและทดสอบ</button></div></div>
 
-  <div class="box" id="set-gmail"><h3>5. Gmail ${(data.setup && data.setup.mail) ? '<span class="tag good">มีอีเมลเข้ามาแล้ว</span>' : '<span class="tag warn">ยังไม่มีอีเมลเข้ามา</span>'}</h3>
-    <div class="help"><ol><li>กด "คัดลอกสคริปต์" (ใส่ URL และคีย์ให้แล้ว)</li><li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> → ลบโค้ดเดิม → วาง → กดบันทึก</li><li>เลือกฟังก์ชัน <code>setup</code> แล้วกด Run → อนุญาตสิทธิ์ Gmail</li><li>ใน Gmail ติดป้าย <b>งาน</b> ให้อีเมลที่อยากให้เป็นงาน (หรือรอระบบดึงอีเมลจาก Hostinger/Synology/ใบแจ้งหนี้ให้เอง)</li></ol></div>
-    <div class="acts"><button class="btn dark" data-save="script">คัดลอกสคริปต์</button></div></div>
+  <div class="box" id="set-gmail"><h3>5. Gmail <span id="gmTag">${(data.setup && data.setup.mail) ? '<span class="tag good">มีอีเมลเข้ามาแล้ว</span>' : '<span class="tag warn">ยังไม่มีอีเมลเข้ามา</span>'}</span></h3><div id="gmBody" class="help">กำลังโหลด…</div></div>
 
   <div class="box" id="set-update"><h3>6. อัปเดตแดชบอร์ด <span id="verTag"></span></h3>
     <div class="help" id="verInfo">กำลังเช็กเวอร์ชัน…</div>
@@ -1310,13 +1308,45 @@ function dsStatus(j) {
   if (st.running) return '<span class="ok-t">⏳ กำลังซิงก์… (เริ่ม ' + esc(dsWhen(st.startedAt)) + ')</span>';
   return st.ok ? `<span class="ok-t">✓ ซิงก์สำเร็จ ${esc(dsWhen(st.finishedAt))} · ไฟล์ใหม่ ${st.copied || 0} ไฟล์${st.errors ? ` · ข้ามไป ${st.errors}` : ''} · รวมทั้งหมด ${st.totalCopied || 0} ไฟล์</span>` : `<span class="bad-t">✗ ${esc(st.error || 'ล้มเหลว')} (${esc(dsWhen(st.finishedAt))})</span>`;
 }
+// กล่องวางลิงก์หลังอนุญาต Google (ใช้ทั้งหัวข้อ 5 Gmail และหัวข้อ 7 Drive)
+function oauthStepHtml(kind) {
+  let show = false; try { show = sessionStorage.getItem('oauthPending') === kind || (kind === 'drive' && sessionStorage.getItem('oauthPending') === '1'); } catch (_) {}
+  return `<div class="ostep" data-ostep="${kind}" ${show ? '' : 'hidden'}>
+        <p><b>เลือกบัญชี → ดำเนินการต่อ → อนุญาต</b>${kind === 'mail' ? '<br>ถ้าขึ้นว่า <b>Google ไม่ได้ยืนยันแอปนี้</b> ให้แตะ <b>ขั้นสูง</b> แล้วแตะ <b>ไปที่ … (ไม่ปลอดภัย)</b> (เป็นแอปของคุณเอง)<br>หน้าขอสิทธิ์ให้แตะ <b>เลือกทั้งหมด</b> หรือติ๊กช่อง <b>ดูข้อความอีเมล</b> ด้วย' : ''}<br>จากนั้นจะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ปกติ) ให้แตะช่องที่อยู่ด้านบน กด <b>คัดลอก</b> แล้วกลับมาหน้านี้</p>
+        <button class="btn dark big" data-oauth="paste">วางลิงก์ และเชื่อมบัญชี</button>
+        <input data-ourl autocomplete="off" autocapitalize="off" inputmode="url" placeholder="หรือวางลิงก์ที่นี่ (http://127.0.0.1…)">
+      </div>`;
+}
 function oauthFinish(t, btn) {
   if (!/code=/.test(t || '')) { toast('ยังไม่มีลิงก์ที่คัดลอกมา: แตะช่องที่อยู่ของหน้าที่เปิดไม่ขึ้น กดคัดลอก แล้วกลับมากดปุ่มอีกครั้ง'); return; }
   if (btn) btn.disabled = true;
-  api('api/drivesync/oauth/finish', { url: t }).then((j) => { try { sessionStorage.removeItem('oauthPending'); } catch (_) {} DS = j.drivesync; renderDriveSync(); toast('✓ เชื่อมบัญชี ' + (j.email || '') + ' แล้ว'); }, (e) => { if (btn) btn.disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
+  api('api/drivesync/oauth/finish', { url: t }).then((j) => { try { sessionStorage.removeItem('oauthPending'); } catch (_) {} DS = j.drivesync; if (j.gmail) data.gmail = j.gmail; renderDriveSync(); toast('✓ เชื่อมบัญชี ' + (j.email || '') + (j.mail ? ' และเริ่มอ่านอีเมลแล้ว' : ' แล้ว')); }, (e) => { if (btn) btn.disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
 }
-document.addEventListener('input', (ev) => { if (ev.target.id === 'oauthUrl' && /code=/.test(ev.target.value)) oauthFinish(ev.target.value.trim()); });
+document.addEventListener('input', (ev) => { if (ev.target.matches('[data-ourl]') && /code=/.test(ev.target.value)) oauthFinish(ev.target.value.trim()); });
+function renderGmail() {
+  if (!$('gmBody')) return;
+  const gm = data.gmail || { accounts: [], intervalMin: 5 };
+  const g = (DS && DS.google) || { accounts: [] };
+  const mailIds = new Set(gm.accounts.map((a) => a.id));
+  const when = (t) => t ? new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+  const rows = gm.accounts.map((a) => {
+    const st = a.status;
+    const line = !st ? '<span class="auto">รอดึงรอบแรก</span>' : st.ok ? `<span class="ok-t">✓ ดึงล่าสุด ${esc(when(st.at))} · ตรงเงื่อนไข ${st.found || 0} เธรด · เข้าใหม่ ${st.added || 0}</span>` : `<span class="bad-t">✗ ${esc(st.error || 'ล้มเหลว')}</span>${st.enableUrl ? `<br><a class="btn" href="${esc(st.enableUrl)}" target="_blank" rel="noopener">เปิด Gmail API</a>` : ''}${st.needMail ? ` <button class="btn" data-oauth="start" data-mail="1" data-email="${esc(a.email)}">เชื่อม Gmail ใหม่</button>` : ''}`;
+    return `<div style="margin:6px 0"><span class="acc">📧 ${esc(a.email)} <button class="x" data-gmoff="${esc(a.id)}" aria-label="หยุดอ่านอีเมลของ ${esc(a.email)}">×</button></span><div style="margin-top:4px">${line}</div></div>`;
+  }).join('');
+  const other = (g.accounts || []).filter((a) => !mailIds.has(a.id));
+  $('gmBody').innerHTML = `
+    <p style="margin:0 0 8px">แดชบอร์ดอ่านอีเมลงานจาก Gmail เองทุก ${gm.intervalMin || 5} นาที (อ่านอย่างเดียว ไม่แก้ ไม่ลบ ไม่ติดป้ายอะไรใน Gmail) ใช้ได้แม้แดชบอร์ดเข้าได้ผ่าน Tailscale อย่างเดียว</p>
+    ${rows || '<p class="auto" style="margin:0 0 8px">ยังไม่ได้เชื่อม Gmail</p>'}
+    ${g.ownClient ? `<div class="acts">${other.length ? other.map((a) => `<button class="btn dark" data-oauth="start" data-mail="1" data-email="${esc(a.email)}">ให้อ่าน Gmail ของ ${esc(a.email)}</button>`).join('') : ''}<button class="btn${other.length ? '' : ' dark big'}" data-oauth="start" data-mail="1">+ เชื่อม Gmail${other.length ? ' บัญชีอื่น' : ''}</button>${gm.accounts.length ? '<button class="btn" data-gmrun>ดึงอีเมลตอนนี้</button>' : ''}</div>` : '<p class="auto">ตั้งค่าแอป Google ในหัวข้อ 7 ก่อน (ใส่ Client secret) แล้วกลับมาเชื่อม Gmail</p>'}
+    ${oauthStepHtml('mail')}
+    <p class="auto" style="margin:8px 0 0">อีเมลที่เข้า: ติดป้าย <b>งาน</b> ใน Gmail, มาจากอีเมลบริษัท, Synology, Hostinger, WordPress, Wordfence หรือหัวเรื่องมีคำว่า ด่วน / ใบแจ้งหนี้ / หมดอายุ / RFQ (ภายใน 3 วัน)</p>
+    <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute)">วิธีเดิม: Google Apps Script (ต้องเปิดแดชบอร์ดออกอินเทอร์เน็ต)</summary>
+      <ol><li>กด "คัดลอกสคริปต์" (ใส่ URL และคีย์ให้แล้ว)</li><li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> → ลบโค้ดเดิม → วาง → กดบันทึก</li><li>เลือกฟังก์ชัน <code>setup</code> แล้วกด Run → อนุญาตสิทธิ์ Gmail</li></ol>
+      <div class="acts"><button class="btn" data-save="script">คัดลอกสคริปต์</button></div></details>`;
+}
 function renderDriveSync() {
+  renderGmail();
   if (!DS || !$('dsBody')) return;
   const g = DS.google;
   $('dsTag').innerHTML = g.connected && DS.jobs.length ? `<span class="tag good">${DS.jobs.length} งาน</span>` : '<span class="tag warn">ยังไม่ตั้ง</span>';
@@ -1343,11 +1373,7 @@ function renderDriveSync() {
         <p>2. กลับมาวางที่นี่ แล้วกดบันทึก</p>
         <input id="dsCsec1" type="password" autocomplete="off" placeholder="GOCSPX-...">
         <button class="btn dark big" data-save="dsClient">บันทึก</button></div>`}
-      <div id="oauthStep" class="ostep" ${(() => { try { return sessionStorage.getItem('oauthPending') ? '' : 'hidden'; } catch (_) { return 'hidden'; } })()}>
-        <p><b>เลือกบัญชี → ดำเนินการต่อ → อนุญาต</b><br>จากนั้นจะไปหน้าที่<b>เปิดไม่ขึ้น</b> (ปกติ) ให้แตะช่องที่อยู่ด้านบน กด <b>คัดลอก</b> แล้วกลับมาหน้านี้</p>
-        <button class="btn dark big" data-oauth="paste">วางลิงก์ และเชื่อมบัญชี</button>
-        <input id="oauthUrl" autocomplete="off" autocapitalize="off" inputmode="url" placeholder="หรือวางลิงก์ที่นี่ (http://127.0.0.1…)">
-      </div>
+      ${oauthStepHtml('drive')}
     </div>
     <div class="dsbox">
       <b class="dsh">② งานซิงก์</b>
@@ -1488,14 +1514,25 @@ document.addEventListener('click', (ev) => {
   }
   const dt = ev.target.closest('[data-dstest]'); if (dt) { dsTest(dt); return; }
   const dp = ev.target.closest('[data-dspick]'); if (dp) { const inp = dp.closest('[data-row="ds"]').querySelector('[data-f="dest"]'); inp.value = dp.dataset.dspick + '/'; inp.focus(); return; }
+  const gr = ev.target.closest('[data-gmrun]'), gmo = ev.target.closest('[data-gmoff]');
+  if (gr || gmo) {
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะทำทันที'); return; }
+    if (gmo && !confirm('หยุดอ่านอีเมลจากบัญชีนี้? (บัญชียังใช้ซิงก์ Drive ได้ตามเดิม)')) return;
+    (gr || gmo).disabled = true;
+    api(gr ? 'api/gmail/run' : 'api/gmail/off', gmo ? { id: gmo.dataset.gmoff } : {}).then((j) => { data.gmail = j.gmail; DS = j.drivesync; if (j.state) Object.assign(data, j.state); renderDriveSync(); const a = (j.gmail.accounts || []).reduce((n, x) => n + ((x.status && x.status.added) || 0), 0); toast(gr ? (a ? `✓ อีเมลเข้าใหม่ ${a} ฉบับ` : '✓ ดึงแล้ว ไม่มีอีเมลใหม่') : 'หยุดอ่านอีเมลแล้ว'); }, (e) => { (gr || gmo).disabled = false; toast('ไม่สำเร็จ: ' + e.message); });
+    return;
+  }
   const oa = ev.target.closest('[data-oauth]');
   if (oa) {
-    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); if (oa.dataset.oauth === 'start') $('oauthStep').hidden = false; return; }
+    const step = oa.closest('.box') && oa.closest('.box').querySelector('[data-ostep]');
+    if (demo) { toast('ตัวอย่าง: ในระบบจริงจะเปิดหน้า Google ให้เลือกบัญชี'); if (oa.dataset.oauth === 'start' && step) step.hidden = false; return; }
     if (oa.dataset.oauth === 'start') {
       const w = window.open('about:blank', '_blank');
-      api('api/drivesync/oauth/start', { email: oa.dataset.email || '' }).then((j) => { $('oauthStep').hidden = false; try { sessionStorage.setItem('oauthPending', '1'); } catch (_) {} if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
+      const mail = oa.dataset.mail === '1';
+      api('api/drivesync/oauth/start', { email: oa.dataset.email || '', mail }).then((j) => { if (step) step.hidden = false; try { sessionStorage.setItem('oauthPending', mail ? 'mail' : 'drive'); } catch (_) {} if (w) w.location = j.url; else location.href = j.url; }, (e) => { if (w) w.close(); toast('ไม่สำเร็จ: ' + e.message); });
     } else {
-      (async () => { let t = $('oauthUrl').value.trim(); if (!/code=/.test(t)) { try { t = (await navigator.clipboard.readText()).trim(); $('oauthUrl').value = t; } catch (_) {} } oauthFinish(t, oa); })();
+      const inp = step && step.querySelector('[data-ourl]');
+      (async () => { let t = inp ? inp.value.trim() : ''; if (!/code=/.test(t)) { try { t = (await navigator.clipboard.readText()).trim(); if (inp) inp.value = t; } catch (_) {} } oauthFinish(t, oa); })();
     }
     return;
   }
