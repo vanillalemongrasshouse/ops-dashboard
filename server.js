@@ -123,6 +123,7 @@ const server = http.createServer(async (req, res) => {
         else if (what === 'test') return send(res, 200, { ok: true, result: await driveSync.test({ folderId: driveSync.folderIdFrom(body.folder), nasId: body.nasId, account: body.account }) });
         else if (what === 'run') driveSync.runNow(body.id);
         else if (what === 'order/plan') return send(res, 200, { ok: true, ...(await driveSync.orderPlan(body.id)) });
+        else if (what === 'order/dest') driveSync.setOrderDest(body.id, body.dir);
         else if (what === 'order/create') await driveSync.createOrder(body.id, body.country, body.name);
         else if (what === 'account/remove') driveSync.removeAccount(body.id);
         else if (what === 'oauth/start') return send(res, 200, { ok: true, ...driveSync.oauthStart(body.email) });

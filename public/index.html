@@ -571,11 +571,16 @@ body.intro .nasbox .mini u i{animation:grow 1s var(--ease) both;animation-delay:
   <div class="acts"><button class="btn" type="button" data-close="progDlg">ยกเลิก</button><button class="btn dark" type="submit">บันทึก</button></div>
 </form></dialog>
 <dialog id="dsoDlg"><form id="dsoForm">
-  <h2>สร้างโฟลเดอร์ออเดอร์</h2>
+  <h2 id="dsoTitle">อัปเดตออเดอร์ลง NAS</h2>
   <p class="hint" id="dsoMsg" role="status" style="margin:0 0 10px"></p>
-  <label>ประเทศ<select id="dsoCountry" required></select></label>
-  <label>ชื่อโฟลเดอร์ใหม่ (แก้ได้)<input id="dsoName" required maxlength="100" autocomplete="off"></label>
-  <div class="acts"><button type="button" class="btn" id="dsoCancel">ยกเลิก</button><button class="btn dark" id="dsoGo">สร้าง</button></div>
+  <div id="dsoFirst" hidden><label>เก็บโฟลเดอร์ออเดอร์ไว้ที่ไหน (ตั้งครั้งเดียว)<select id="dsoDest"></select></label></div>
+  <div id="dsoMain" hidden>
+    <label>ประเทศ<select id="dsoCountry"></select></label>
+    <div class="two"><label>ออเดอร์ที่<input id="dsoNum" type="number" min="1" max="999" inputmode="numeric"></label><label>ปี<select id="dsoYear"></select></label></div>
+    <label>ชื่อโฟลเดอร์ (แก้ได้)<input id="dsoName" maxlength="100" autocomplete="off"></label>
+    <p class="hint" id="dsoNote"></p>
+  </div>
+  <div class="acts"><button type="button" class="btn" id="dsoCancel">ยกเลิก</button><button class="btn dark" id="dsoGo">อัปเดตลง NAS</button></div>
 </form></dialog>
 <dialog id="askDlg"><div>
   <h2>ข้อความถามความคืบหน้า</h2>
@@ -1160,6 +1165,7 @@ function syncPill(j) {
   if (!st) return ['done', 'ยังไม่เคยซิงก์'];
   if (st.running) return ['behind', 'กำลังซิงก์…'];
   if (st.ok === false) return ['late', 'ล้มเหลว'];
+  if (!st.finishedAt) return ['', 'รอรอบแรก'];
   return ['', st.copied ? `ใหม่ ${st.copied} ไฟล์` : 'ครบแล้ว'];
 }
 const ago = (t) => { if (!t) return '-'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.floor(m / 60)} ชม.ที่แล้ว` : `${Math.floor(m / 1440)} วันที่แล้ว`; };
@@ -1184,10 +1190,11 @@ function renderSync() {
       <dt>รวมทั้งหมด</dt><dd>${st.totalCopied || 0} ไฟล์</dd></dl>
       ${st.ok === false ? `<p class="bad-t" style="margin:0;font-size:13px">✗ ${esc(st.error || '')}</p>${j.needsReconnect ? '<p style="margin:6px 0 0"><a class="btn dark" href="#settings">เชื่อมบัญชี Google ใหม่</a></p>' : ''}` : ''}
       ${st.ok && !st.totalCopied ? '<p class="auto" style="margin:0">ยังไม่มีไฟล์เข้า ถ้าโฟลเดอร์ Drive มีไฟล์อยู่ บัญชี Google ที่เชื่อมอาจยังไม่ได้รับแชร์โฟลเดอร์นี้</p>' : ''}
-      ${st.order ? `<p class="${st.order.ok === false ? 'bad-t' : st.order.ok ? 'ok-t' : 'auto'}" style="margin:8px 0 0;font-size:13px">${st.order.running ? `<span class="spin">⟳</span> กำลังสร้าง ${esc(st.order.name)}…` : st.order.ok ? `✓ ${esc(st.order.name)} · ${st.order.files} ไฟล์ · ${ago(st.order.finishedAt)}${st.order.duplicates ? ` · ⚠ ใน Drive มีชื่อซ้ำ ${st.order.duplicates} รายการ ได้มาชื่อละไฟล์` : ''}` : `✗ สร้าง ${esc(st.order.name)} ไม่สำเร็จ: ${esc(st.order.error || '')}`}</p>` : ''}
+      ${st.order ? `<p class="${st.order.ok === false ? 'bad-t' : st.order.ok ? 'ok-t' : 'auto'}" style="margin:8px 0 0;font-size:13px">${st.order.running ? `<span class="spin">⟳</span> กำลังอัปเดต ${esc(st.order.name)}…` : st.order.ok ? `✓ ${esc(st.order.name)} · ${st.order.files} ไฟล์ · อัปเดต ${esc(dsWhen(st.order.finishedAt))}${st.order.duplicates ? ` · ⚠ ใน Drive มีชื่อซ้ำ ${st.order.duplicates} รายการ ได้มาชื่อละไฟล์` : ''}` : `✗ อัปเดต ${esc(st.order.name)} ไม่สำเร็จ: ${esc(st.order.error || '')}`}</p>` : ''}
+      ${(st.orders || []).length ? `<h4>ออเดอร์ที่อัปเดตล่าสุด</h4><ul class="sfiles">${st.orders.slice(0, 6).map((o) => `<li><span title="${esc(o.name)}">${esc(o.name)} · ${o.files} ไฟล์</span><span>${esc(dsWhen(o.at))}</span></li>`).join('')}</ul>` : ''}
       ${hist.length ? `<h4>ประวัติ ${hist.length} รอบล่าสุด</h4><div class="shist" aria-label="จำนวนไฟล์ใหม่แต่ละรอบ">${hist.map((h) => `<i class="${h.ok ? '' : 'f'}" style="height:${h.ok ? Math.max(3, Math.round(h.copied / hmax * 34)) : 34}px" title="${esc(dsWhen(h.at))} · ${h.ok ? `ใหม่ ${h.copied} ไฟล์` : 'ล้มเหลว'}"></i>`).join('')}</div>` : ''}
       ${(st.recent || []).length ? `<h4>ไฟล์ที่เพิ่งเข้า NAS</h4><ul class="sfiles">${st.recent.slice(0, 8).map((f) => `<li><span title="${esc(f.name)}">${esc(f.name)}</span><span>${ago(f.at)}</span></li>`).join('')}</ul>` : ''}
-      <div class="acts" style="margin-top:12px">${j.orderDest ? `<button class="btn dark" data-dsorder="${esc(j.id)}" ${st.order && st.order.running ? 'disabled' : ''}>+ สร้างออเดอร์</button>` : ''}${runBtn(j)}<a class="btn" href="${esc(j.folderUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a><a class="btn" href="#settings">แก้ไข</a></div></div>`; }).join('');
+      <div class="acts" style="margin-top:12px"><button class="btn ${j.orderDest ? 'dark' : ''}" data-dsorder="${esc(j.id)}" ${st.order && st.order.running ? 'disabled' : ''}>${j.orderDest ? 'อัปเดตออเดอร์' : 'ตั้งโฟลเดอร์ออเดอร์'}</button>${runBtn(j)}<a class="btn" href="${esc(j.folderUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a><a class="btn" href="#settings">แก้ไข</a></div></div>`; }).join('');
   if (jobs.some((j) => j.status && (j.status.running || (j.status.order && j.status.order.running))) && !demo) { clearTimeout(window._syncPoll); window._syncPoll = setTimeout(() => load(false), 10000); }
 }
 
@@ -1511,31 +1518,56 @@ document.addEventListener('click', (ev) => {
 });
 
 // ---------- สร้างโฟลเดอร์ออเดอร์จาก Drive ----------
-let dsoId = null, dsoList = [];
+let dsoId = null, dsoP = null;
+const dsoShow = (first, main) => { $('dsoFirst').hidden = !first; $('dsoMain').hidden = !main; $('dsoGo').disabled = !(first || main); $('dsoGo').textContent = first ? 'ถัดไป' : 'อัปเดตลง NAS'; };
 async function openDsOrder(id) {
-  dsoId = id; dsoList = [];
-  $('dsoCountry').innerHTML = ''; $('dsoName').value = ''; $('dsoGo').disabled = true;
-  $('dsoMsg').textContent = 'กำลังดูเลขออเดอร์ล่าสุดใน NAS…';
-  $('dsoDlg').showModal();
+  dsoId = id; dsoP = null; dsoShow(false, false);
+  $('dsoMsg').textContent = 'กำลังดูออเดอร์ใน NAS…';
+  if (!$('dsoDlg').open) $('dsoDlg').showModal();
   try {
-    const p = demo ? { dest: '/OTHER CUSTOMER/Brady', countries: [{ name: 'UK', folder: 'UK-Order 7_2026' }, { name: 'USA', folder: 'USA-Order 8_2026' }] } : await api('api/drivesync/order/plan', { id });
+    const y = new Date().getFullYear();
+    const p = demo ? { dest: '/OTHER CUSTOMER/Brady', today: `22-12-${y}`, year: y, taken: [], countries: [{ name: 'UK', orders: [{ n: 6, year: y, name: `UK-Order 6_${y}` }] }, { name: 'USA', orders: [] }] } : await api('api/drivesync/order/plan', { id });
     if (dsoId !== id) return;
-    dsoList = p.countries;
-    if (!dsoList.length) throw new Error('ไม่พบโฟลเดอร์ประเทศใน Drive');
-    $('dsoCountry').innerHTML = `<option value="">เลือกประเทศ</option>` + dsoList.map((c) => `<option>${esc(c.name)}</option>`).join('');
+    dsoP = p;
+    if (p.needDest) {
+      $('dsoDest').innerHTML = `<option value="">เลือกโฟลเดอร์</option>` + p.folders.map((f) => `<option value="${esc(f.path)}" ${f.name === p.guess ? 'selected' : ''}>${esc(f.path)}</option>`).join('');
+      $('dsoMsg').textContent = ''; dsoShow(true, false); return;
+    }
+    if (!p.countries.length) throw new Error('ไม่พบโฟลเดอร์ประเทศใน Drive');
+    $('dsoCountry').innerHTML = p.countries.map((c) => `<option>${esc(c.name)}</option>`).join('');
+    $('dsoYear').innerHTML = [p.year + 1, p.year, p.year - 1].map((v) => `<option ${v === p.year ? 'selected' : ''}>${v}</option>`).join('');
     $('dsoMsg').textContent = `ดึงไฟล์ล่าสุดจาก Google Drive ไปไว้ใน ${p.dest}`;
-    $('dsoGo').disabled = false;
-  } catch (e) { $('dsoMsg').textContent = '✗ ' + e.message; }
+    dsoShow(false, true); dsoNext();
+  } catch (e) { if (dsoId === id) $('dsoMsg').textContent = '✗ ' + e.message; }
 }
-$('dsoCountry').addEventListener('change', () => { const c = dsoList.find((x) => x.name === $('dsoCountry').value); $('dsoName').value = c ? c.folder : ''; });
+const dsoOrders = () => { const c = dsoP.countries.find((x) => x.name === $('dsoCountry').value); return (c ? c.orders : []).filter((o) => o.year === +$('dsoYear').value); };
+// เปลี่ยนประเทศหรือปี: เสนอเลขออเดอร์ถัดไป
+function dsoNext() { $('dsoNum').value = Math.max(0, ...dsoOrders().map((o) => o.n)) + 1; dsoNameNow(); }
+// มีออเดอร์นี้แล้ว = เก็บเป็นชุด Update แยก ไม่ทับของเดิม
+function dsoNameNow() {
+  const n = +$('dsoNum').value, y = $('dsoYear').value, old = dsoOrders().filter((o) => o.n === n);
+  if (!n) { $('dsoName').value = ''; $('dsoNote').textContent = ''; return; }
+  const baseName = `${$('dsoCountry').value}-Order ${n}_${y}${old.length ? ' Update' : ''} (${dsoP.today})`;
+  let name = baseName, i = 2;
+  while (dsoP.taken.some((t) => t.toLowerCase() === name.toLowerCase())) name = `${baseName} ${i++}`;
+  $('dsoName').value = name;
+  $('dsoNote').textContent = old.length ? `มีออเดอร์นี้แล้ว (${old.map((o) => o.name).join(', ')}) จะเก็บเป็นชุดอัปเดตแยก ไม่ทับของเดิม` : 'ออเดอร์ใหม่';
+}
+['dsoCountry', 'dsoYear'].forEach((k) => $(k).addEventListener('change', dsoNext));
+$('dsoNum').addEventListener('input', dsoNameNow);
 $('dsoCancel').addEventListener('click', () => $('dsoDlg').close());
+$('dsoDlg').addEventListener('close', () => { dsoId = null; });
 $('dsoForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (demo) { $('dsoDlg').close(); toast('ตัวอย่าง: ในระบบจริงจะเริ่มคัดลอกทันที'); return; }
-  $('dsoGo').disabled = true; $('dsoMsg').textContent = 'กำลังเริ่ม…';
+  if (!dsoP) return;
+  if (demo) { $('dsoDlg').close(); toast('ตัวอย่าง: ในระบบจริงจะเริ่มอัปเดตทันที'); return; }
+  const id = dsoId;
+  $('dsoGo').disabled = true;
   try {
-    const j = await api('api/drivesync/order/create', { id: dsoId, country: $('dsoCountry').value, name: $('dsoName').value });
-    data.drivesync = j.drivesync; renderSync(); $('dsoDlg').close(); toast('เริ่มสร้างโฟลเดอร์แล้ว');
+    if (dsoP.needDest) { const j = await api('api/drivesync/order/dest', { id, dir: $('dsoDest').value }); data.drivesync = j.drivesync; renderSync(); openDsOrder(id); return; }
+    $('dsoMsg').textContent = 'กำลังเริ่ม…';
+    const j = await api('api/drivesync/order/create', { id, country: $('dsoCountry').value, name: $('dsoName').value });
+    data.drivesync = j.drivesync; renderSync(); $('dsoDlg').close(); toast('เริ่มอัปเดตลง NAS แล้ว');
   } catch (e) { $('dsoMsg').textContent = '✗ ' + e.message; $('dsoGo').disabled = false; }
 });
 
