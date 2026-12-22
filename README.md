@@ -227,7 +227,7 @@ sudo certbot --nginx -d ops.yourdomain.com
 
 ## ปรับค่าเตือน
 
-ใน `config.json` → `thresholds`: `diskPct` (เตือนพื้นที่ %), `diskTemp` (°C), `sslDays` (เตือนก่อน SSL หมดกี่วัน), `slowMs` (เว็บช้ากว่ากี่มิลลิวินาที) และ `intervalMinutes` (ตรวจทุกกี่นาที)
+ใน `config.json` → `thresholds`: `diskPct` (เตือนพื้นที่ %), `diskTemp` (°C), `sslDays` (เตือนก่อน SSL หมดกี่วัน), `slowMs` (เว็บช้ากว่ากี่มิลลิวินาที), `nasOfflineMinutes` (แจ้ง Telegram เมื่อ NAS หลุดต่อเนื่องเกินกี่นาที ค่าเริ่มต้น 10 แล้วแจ้งอีกครั้งเมื่อกลับมา) และ `intervalMinutes` (ตรวจทุกกี่นาที)
 
 ## แก้ปัญหา
 
